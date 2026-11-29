@@ -1,12 +1,32 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component } from '@angular/core';
+import { AboutComponent } from './components/about.component';
+import { CartDrawerComponent } from './components/cart-drawer.component';
+import { CheckoutComponent } from './components/checkout.component';
+import { ContactComponent } from './components/contact.component';
+import { FloatingWhatsappComponent } from './components/floating-whatsapp.component';
+import { FooterComponent } from './components/footer.component';
+import { HeaderComponent } from './components/header.component';
+import { HeroComponent } from './components/hero.component';
+import { MenuComponent } from './components/menu.component';
+import { TestimonialsComponent } from './components/testimonials.component';
+import { ToastComponent } from './components/toast.component';
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.css',
+  imports: [
+    HeaderComponent,
+    HeroComponent,
+    MenuComponent,
+    AboutComponent,
+    TestimonialsComponent,
+    ContactComponent,
+    FooterComponent,
+    CartDrawerComponent,
+    CheckoutComponent,
+    FloatingWhatsappComponent,
+    ToastComponent,
+  ],
   templateUrl: './app.html',
+  styleUrl: './app.css',
 })
-export class App {
-  protected readonly title = signal('ambrosia');
-}
+export class App {}

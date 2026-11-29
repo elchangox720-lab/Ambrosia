@@ -1,0 +1,22 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { OrderPayload } from './models';
+
+interface OrderResponse {
+  ok: boolean;
+  id: string;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class OrderService {
+  private readonly http = inject(HttpClient);
+
+  create(payload: OrderPayload): Observable<OrderResponse> {
+    return this.http.post<OrderResponse>(`${environment.apiUrl}/orders`, payload);
+  }
+}

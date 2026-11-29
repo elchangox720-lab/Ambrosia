@@ -1,0 +1,190 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { CartService } from '../core/cart.service';
+import { CustomerOrder } from '../core/models';
+import { OrderService } from '../core/order.service';
+import { RESTAURANT } from '../core/restaurant';
+import { ToastService } from '../core/toast.service';
+import { UiService } from '../core/ui.service';
+import { buildWhatsAppLink, buildWhatsAppMessage } from '../core/whatsapp';
+import { CopPipe } from '../shared/cop.pipe';
+
+@Component({
+  selector: 'app-checkout',
+  imports: [FormsModule, CopPipe],
+  template: `
+    @if (ui.checkoutOpen()) {
+      <div class="modal-overlay" (click)="close()"></div>
+      <div class="checkout-modal" role="dialog" aria-label="Finalizar pedido">
+        <header class="modal-head">
+          <div>
+            <span class="eyebrow">Paso final</span>
+            <h2>Finalizar pedido</h2>
+          </div>
+          <button class="icon-btn" type="button" (click)="close()" aria-label="Cerrar">✕</button>
+        </header>
+
+        <div class="checkout-grid">
+          <form class="checkout-form" (ngSubmit)="submit()">
+            <label class="field">
+              <span>Nombre completo *</span>
+              <input name="name" [(ngModel)]="form.name" placeholder="Tu nombre" autocomplete="name" />
+            </label>
+
+            <label class="field">
+              <span>Teléfono / WhatsApp</span>
+              <input name="phone" [(ngModel)]="form.phone" placeholder="300 000 0000" autocomplete="tel" />
+            </label>
+
+            <div class="field">
+              <span>Tipo de entrega</span>
+              <div class="segmented">
+                <button
+                  type="button"
+                  [class.active]="form.deliveryType === 'domicilio'"
+                  (click)="form.deliveryType = 'domicilio'"
+                >
+                  🛵 Domicilio
+                </button>
+                <button
+                  type="button"
+                  [class.active]="form.deliveryType === 'recoger'"
+                  (click)="form.deliveryType = 'recoger'"
+                >
+                  🏠 Recoger
+                </button>
+              </div>
+            </div>
+
+            @if (form.deliveryType === 'domicilio') {
+              <label class="field">
+                <span>Dirección *</span>
+                <input
+                  name="address"
+                  [(ngModel)]="form.address"
+                  placeholder="Calle, número, barrio"
+                  autocomplete="street-address"
+                />
+              </label>
+            }
+
+            <label class="field">
+              <span>Observaciones</span>
+              <textarea
+                name="notes"
+                [(ngModel)]="form.notes"
+                rows="3"
+                placeholder="Sin cebolla, salsa aparte, etc."
+              ></textarea>
+            </label>
+
+            @if (error()) {
+              <p class="form-error">{{ error() }}</p>
+            }
+
+            <button class="btn btn-primary btn-block" type="submit">
+              Enviar pedido por WhatsApp
+            </button>
+            <p class="form-hint">
+              Al continuar se abrirá WhatsApp con tu pedido listo. Debes presionar
+              <strong>Enviar</strong> en WhatsApp para confirmarlo.
+            </p>
+          </form>
+
+          <aside class="checkout-summary">
+            <h3>Resumen del pedido</h3>
+            <ul>
+              @for (item of cart.items(); track item.product.id) {
+                <li>
+                  <span>{{ item.qty }}× {{ item.product.name }}</span>
+                  <strong>{{ item.product.price * item.qty | cop }}</strong>
+                </li>
+              }
+            </ul>
+            <div class="row"><span>Subtotal</span><strong>{{ cart.subtotal() | cop }}</strong></div>
+            <div class="row"><span>Domicilio</span><strong>{{ deliveryFee | cop }}</strong></div>
+            <div class="row total"><span>Total</span><strong>{{ total | cop }}</strong></div>
+          </aside>
+        </div>
+      </div>
+    }
+  `,
+})
+export class CheckoutComponent {
+  readonly ui = inject(UiService);
+  readonly cart = inject(CartService);
+  private readonly orders = inject(OrderService);
+  private readonly toast = inject(ToastService);
+
+  readonly error = signal('');
+
+  form = {
+    name: '',
+    phone: '',
+    address: '',
+    deliveryType: 'domicilio' as 'domicilio' | 'recoger',
+    notes: '',
+  };
+
+  get deliveryFee(): number {
+    return this.form.deliveryType === 'domicilio' ? RESTAURANT.deliveryFee : 0;
+  }
+
+  get total(): number {
+    return this.cart.subtotal() + this.deliveryFee;
+  }
+
+  close(): void {
+    this.ui.closeCheckout();
+  }
+
+  submit(): void {
+    this.error.set('');
+
+    if (!this.form.name.trim()) {
+      this.error.set('Escribe tu nombre para continuar.');
+      return;
+    }
+    if (this.cart.items().length === 0) {
+      this.error.set('Tu carrito está vacío.');
+      return;
+    }
+    if (this.form.deliveryType === 'domicilio' && !this.form.address.trim()) {
+      this.error.set('Escribe tu dirección para el domicilio.');
+      return;
+    }
+
+    const order: CustomerOrder = {
+      customerName: this.form.name.trim(),
+      phone: this.form.phone.trim(),
+      address: this.form.address.trim(),
+      deliveryType: this.form.deliveryType,
+      notes: this.form.notes.trim(),
+      items: this.cart.items().map((item) => ({
+        productId: item.product.id,
+        name: item.product.name,
+        price: item.product.price,
+        qty: item.qty,
+      })),
+      subtotal: this.cart.subtotal(),
+      deliveryFee: this.deliveryFee,
+      total: this.total,
+    };
+
+    const message = buildWhatsAppMessage(order, RESTAURANT.name);
+    const link = buildWhatsAppLink(RESTAURANT.whatsappNumber, message);
+
+    this.orders.create({ ...order, whatsappMessage: message }).subscribe({
+      error: () => undefined,
+    });
+
+    this.cart.clear();
+    this.ui.closeCheckout();
+    this.toast.show('Pedido generado. Presiona "Enviar" en WhatsApp para confirmarlo.', 'info');
+
+    const win = window.open(link, '_blank', 'noopener');
+    if (!win) {
+      window.location.href = link;
+    }
+  }
+}

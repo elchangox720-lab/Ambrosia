@@ -1,0 +1,38 @@
+import { CustomerOrder } from './models';
+import { buildWhatsAppLink, buildWhatsAppMessage } from './whatsapp';
+
+describe('whatsapp', () => {
+  const order: CustomerOrder = {
+    customerName: 'Ana',
+    phone: '3001234567',
+    address: 'Calle 1 #2-3',
+    deliveryType: 'domicilio',
+    notes: 'Sin cebolla',
+    items: [
+      { productId: 'clasica-ambrosia', name: 'Clásica Ambrosia', price: 18900, qty: 2 },
+      { productId: 'gaseosa', name: 'Gaseosa', price: 4900, qty: 1 },
+    ],
+    subtotal: 42700,
+    deliveryFee: 5000,
+    total: 47700,
+  };
+
+  it('genera un mensaje con productos, totales y datos del cliente', () => {
+    const message = buildWhatsAppMessage(order, 'Ambrosia');
+
+    expect(message).toContain('NUEVO PEDIDO - AMBROSIA');
+    expect(message).toContain('Ana');
+    expect(message).toContain('2 x Clásica Ambrosia');
+    expect(message).toContain('1 x Gaseosa');
+    expect(message).toContain('Calle 1 #2-3');
+    expect(message).toContain('Sin cebolla');
+    expect(message).toContain('TOTAL');
+  });
+
+  it('construye un enlace de WhatsApp codificado', () => {
+    const link = buildWhatsAppLink('573001234567', 'Hola mundo');
+
+    expect(link.startsWith('https://wa.me/573001234567?text=')).toBe(true);
+    expect(link).toContain(encodeURIComponent('Hola mundo'));
+  });
+});
