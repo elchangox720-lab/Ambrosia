@@ -9,7 +9,13 @@ import { UiService } from '../core/ui.service';
     <header class="site-header" [class.scrolled]="scrolled()">
       <div class="container header-inner">
         <a class="brand" href="#inicio" (click)="close()">
-          <span class="brand-mark">🍔</span>
+          <img
+            class="brand-logo"
+            src="ambrosia-logo.jpg"
+            alt="Ambrosia Club Coffee"
+            width="52"
+            height="52"
+          />
           <span class="brand-text">
             <strong>Ambrosia</strong>
             <small>Sabor que te enamora</small>

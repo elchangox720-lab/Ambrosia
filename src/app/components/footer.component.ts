@@ -8,7 +8,13 @@ import { RESTAURANT } from '../core/restaurant';
       <div class="container footer-grid">
         <div class="footer-brand">
           <a class="brand" href="#inicio">
-            <span class="brand-mark">🍔</span>
+            <img
+              class="brand-logo"
+              src="ambrosia-logo.jpg"
+              alt="Ambrosia Club Coffee"
+              width="52"
+              height="52"
+            />
             <span class="brand-text"><strong>Ambrosia</strong><small>Sabor que te enamora</small></span>
           </a>
           <p>

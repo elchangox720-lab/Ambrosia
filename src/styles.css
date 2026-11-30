@@ -200,15 +200,15 @@ section {
   gap: 0.7rem;
 }
 
-.brand-mark {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: var(--grad);
-  font-size: 1.4rem;
-  box-shadow: var(--glow);
+.brand-logo {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 196, 0, 0.35);
+  border-radius: 50%;
+  background: #080808;
+  object-fit: cover;
+  box-shadow: 0 0 26px rgba(255, 196, 0, 0.28);
 }
 
 .brand-text {
