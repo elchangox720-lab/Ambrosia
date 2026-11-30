@@ -1,11 +1,29 @@
 import { TestBed } from '@angular/core/testing';
 import { CartService } from './cart.service';
-import { PRODUCTS } from './catalog';
+import { Product } from './models';
 
 describe('CartService', () => {
   let cart: CartService;
-  const burger = PRODUCTS.find((product) => product.id === 'clasica-ambrosia')!;
-  const soda = PRODUCTS.find((product) => product.id === 'gaseosa')!;
+  const burger: Product = {
+    id: 'clasica-ambrosia',
+    name: 'Clásica Ambrosia',
+    category: 'hamburguesas',
+    description: 'Hamburguesa de prueba',
+    price: 18900,
+    image: '',
+    emoji: '🍔',
+    rating: 5,
+  };
+  const soda: Product = {
+    id: 'gaseosa',
+    name: 'Gaseosa 400 ml',
+    category: 'bebidas',
+    description: 'Bebida de prueba',
+    price: 4900,
+    image: '',
+    emoji: '🥤',
+    rating: 4.6,
+  };
 
   beforeEach(() => {
     localStorage.clear();
