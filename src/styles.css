@@ -291,6 +291,34 @@ section {
   box-shadow: var(--glow);
 }
 
+.account-btn {
+  display: inline-flex;
+  max-width: 170px;
+  height: 46px;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.account-btn:hover {
+  border-color: var(--orange);
+  color: var(--yellow);
+  box-shadow: var(--glow);
+}
+
+.account-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cart-count {
   position: absolute;
   top: -6px;
@@ -1842,6 +1870,18 @@ section {
   .float-1,
   .float-2,
   .float-3 {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .account-btn {
+    width: 46px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .account-label {
     display: none;
   }
 }

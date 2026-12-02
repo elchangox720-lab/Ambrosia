@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AuthService } from '../core/auth.service';
 import { CartService } from '../core/cart.service';
 import { CustomerOrder } from '../core/models';
 import { OrderService } from '../core/order.service';
@@ -113,15 +114,16 @@ import { CopPipe } from '../shared/cop.pipe';
 export class CheckoutComponent {
   readonly ui = inject(UiService);
   readonly cart = inject(CartService);
+  private readonly auth = inject(AuthService);
   private readonly orders = inject(OrderService);
   private readonly toast = inject(ToastService);
 
   readonly error = signal('');
 
   form = {
-    name: '',
-    phone: '',
-    address: '',
+    name: this.auth.user()?.name || '',
+    phone: this.auth.user()?.phone || '',
+    address: this.auth.user()?.address || '',
     deliveryType: 'domicilio' as 'domicilio' | 'recoger',
     notes: '',
   };

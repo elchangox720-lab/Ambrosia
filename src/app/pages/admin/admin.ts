@@ -345,7 +345,7 @@ export class Admin implements OnInit {
   }
 
   protected logout() {
-    this.auth.logout();
+    this.auth.logout('/admin/login');
   }
 
   protected showNotice(type: NoticeType, text: string) {

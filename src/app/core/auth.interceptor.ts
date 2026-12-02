@@ -12,12 +12,17 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((error: unknown) => {
-      if (
-        error instanceof HttpErrorResponse &&
-        error.status === 401 &&
-        !req.url.includes('/auth/login')
-      ) {
-        auth.logout();
+      const isAuthAttempt =
+        req.url.includes('/auth/login') ||
+        req.url.includes('/auth/register') ||
+        req.url.includes('/auth/register-admin');
+
+      if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthAttempt) {
+        const adminArea =
+          typeof window !== 'undefined' &&
+          window.location.pathname.startsWith('/admin');
+
+        auth.logout(adminArea ? '/admin/login' : '/cuenta/login');
       }
 
       return throwError(() => error);

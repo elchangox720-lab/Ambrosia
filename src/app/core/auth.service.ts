@@ -3,41 +3,64 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { AuthUser, UserRole } from './models';
 
-export interface AdminUser {
-  _id: string;
+export interface RegisterCustomerPayload {
   name: string;
   email: string;
-  role: 'admin';
+  password: string;
+  phone?: string;
 }
 
-interface LoginResponse {
+export interface RegisterAdminPayload extends RegisterCustomerPayload {
+  adminCode: string;
+}
+
+interface AuthResponse {
   token: string;
-  user: AdminUser;
+  user: AuthUser;
 }
 
-export const AUTH_TOKEN_KEY = 'ambrosia_admin_token';
-export const AUTH_USER_KEY = 'ambrosia_admin_user';
+export const AUTH_TOKEN_KEY = 'ambrosia_auth_token';
+export const AUTH_USER_KEY = 'ambrosia_auth_user';
+const LEGACY_TOKEN_KEY = 'ambrosia_admin_token';
+const LEGACY_USER_KEY = 'ambrosia_admin_user';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly tokenSignal = signal<string | null>(this.readToken());
-  private readonly userSignal = signal<AdminUser | null>(this.readUser());
+  private readonly userSignal = signal<AuthUser | null>(this.readUser());
 
   readonly token = this.tokenSignal.asReadonly();
   readonly user = this.userSignal.asReadonly();
-  readonly isAuthenticated = computed(() => Boolean(this.tokenSignal()));
+  readonly isAuthenticated = computed(() =>
+    Boolean(this.tokenSignal() && this.userSignal()),
+  );
+  readonly isAdmin = computed(() => this.userSignal()?.role === 'admin');
+  readonly isCustomer = computed(() => this.userSignal()?.role === 'customer');
 
-  login(email: string, password: string) {
+  login(email: string, password: string, role?: UserRole) {
     return this.http
-      .post<LoginResponse>(`${environment.apiUrl}/auth/login`, { email, password })
-      .pipe(
-        tap((response) => {
-          this.setSession(response.token, response.user);
-        })
-      );
+      .post<AuthResponse>(`${environment.apiUrl}/auth/login`, {
+        email,
+        password,
+        ...(role ? { role } : {}),
+      })
+      .pipe(tap((response) => this.setSession(response)));
+  }
+
+  registerCustomer(payload: RegisterCustomerPayload) {
+    return this.http
+      .post<AuthResponse>(`${environment.apiUrl}/auth/register`, payload)
+      .pipe(tap((response) => this.setSession(response)));
+  }
+
+  registerAdmin(payload: RegisterAdminPayload) {
+    return this.http
+      .post<AuthResponse>(`${environment.apiUrl}/auth/register-admin`, payload)
+      .pipe(tap((response) => this.setSession(response)));
   }
 
   loadMe() {
@@ -45,7 +68,7 @@ export class AuthService {
       return of(null);
     }
 
-    return this.http.get<{ user: AdminUser }>(`${environment.apiUrl}/auth/me`).pipe(
+    return this.http.get<{ user: AuthUser }>(`${environment.apiUrl}/auth/me`).pipe(
       tap((response) => {
         this.userSignal.set(response.user);
         this.writeStorage(AUTH_USER_KEY, JSON.stringify(response.user));
@@ -57,16 +80,18 @@ export class AuthService {
     );
   }
 
-  logout() {
+  logout(redirectTo = '/') {
     this.clearSession();
-    this.router.navigateByUrl('/admin/login');
+    this.router.navigateByUrl(redirectTo);
   }
 
-  private setSession(token: string, user: AdminUser) {
-    this.tokenSignal.set(token);
-    this.userSignal.set(user);
-    this.writeStorage(AUTH_TOKEN_KEY, token);
-    this.writeStorage(AUTH_USER_KEY, JSON.stringify(user));
+  private setSession(response: AuthResponse) {
+    this.tokenSignal.set(response.token);
+    this.userSignal.set(response.user);
+    this.writeStorage(AUTH_TOKEN_KEY, response.token);
+    this.writeStorage(AUTH_USER_KEY, JSON.stringify(response.user));
+    this.removeStorage(LEGACY_TOKEN_KEY);
+    this.removeStorage(LEGACY_USER_KEY);
   }
 
   private clearSession() {
@@ -74,11 +99,13 @@ export class AuthService {
     this.userSignal.set(null);
     this.removeStorage(AUTH_TOKEN_KEY);
     this.removeStorage(AUTH_USER_KEY);
+    this.removeStorage(LEGACY_TOKEN_KEY);
+    this.removeStorage(LEGACY_USER_KEY);
   }
 
   private readToken() {
     try {
-      return localStorage.getItem(AUTH_TOKEN_KEY);
+      return localStorage.getItem(AUTH_TOKEN_KEY) ?? localStorage.getItem(LEGACY_TOKEN_KEY);
     } catch {
       return null;
     }
@@ -86,8 +113,9 @@ export class AuthService {
 
   private readUser() {
     try {
-      const raw = localStorage.getItem(AUTH_USER_KEY);
-      return raw ? (JSON.parse(raw) as AdminUser) : null;
+      const raw =
+        localStorage.getItem(AUTH_USER_KEY) ?? localStorage.getItem(LEGACY_USER_KEY);
+      return raw ? (JSON.parse(raw) as AuthUser) : null;
     } catch {
       return null;
     }

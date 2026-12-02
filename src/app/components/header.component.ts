@@ -1,10 +1,13 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../core/auth.service';
 import { CartService } from '../core/cart.service';
 import { RESTAURANT } from '../core/restaurant';
 import { UiService } from '../core/ui.service';
 
 @Component({
   selector: 'app-header',
+  imports: [RouterLink],
   template: `
     <header class="site-header" [class.scrolled]="scrolled()">
       <div class="container header-inner">
@@ -31,6 +34,19 @@ import { UiService } from '../core/ui.service';
         </nav>
 
         <div class="header-actions">
+          <a
+            class="account-btn"
+            [routerLink]="accountLink()"
+            [attr.aria-label]="accountAria()"
+            (click)="close()"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span class="account-label">{{ accountLabel() }}</span>
+          </a>
+
           <button class="cart-btn" type="button" (click)="openCart()" aria-label="Abrir carrito">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="9" cy="21" r="1" />
@@ -59,9 +75,32 @@ import { UiService } from '../core/ui.service';
 export class HeaderComponent {
   readonly cart = inject(CartService);
   readonly ui = inject(UiService);
+  readonly auth = inject(AuthService);
   readonly restaurant = RESTAURANT;
   readonly menuOpen = signal(false);
   readonly scrolled = signal(false);
+
+  accountLink(): string {
+    if (!this.auth.isAuthenticated()) {
+      return '/cuenta/login';
+    }
+
+    return this.auth.isAdmin() ? '/admin' : '/cuenta';
+  }
+
+  accountLabel(): string {
+    const user = this.auth.user();
+
+    if (!user) {
+      return 'Ingresar';
+    }
+
+    return user.name?.trim().split(/\s+/)[0] || 'Mi cuenta';
+  }
+
+  accountAria(): string {
+    return this.auth.isAuthenticated() ? 'Abrir mi cuenta' : 'Iniciar sesión';
+  }
 
   @HostListener('window:scroll')
   onScroll(): void {

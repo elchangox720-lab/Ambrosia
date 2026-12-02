@@ -1,0 +1,53 @@
+<div class="account-page">
+  <header class="account-topbar">
+    <a class="brand" routerLink="/">
+      <img
+        class="brand-logo"
+        src="ambrosia-logo.jpg"
+        alt="Ambrosia Club Coffee"
+        width="48"
+        height="48"
+      />
+      <span class="brand-text">
+        <strong>Ambrosia</strong>
+        <small>Tu cuenta</small>
+      </span>
+    </a>
+
+    <a class="btn btn-ghost" routerLink="/">Volver a la tienda</a>
+  </header>
+
+  <main class="account-main">
+    <section class="account-card">
+      <span class="account-avatar">{{ initial() }}</span>
+      <p class="eyebrow">Mi cuenta</p>
+      <h1>Hola, {{ auth.user()?.name }}</h1>
+      <p class="account-subtitle">
+        Revisa tus datos y vuelve al menú cuando quieras. Tus próximos pedidos
+        serán más rápidos.
+      </p>
+
+      <dl class="account-details">
+        <div>
+          <dt>Correo</dt>
+          <dd>{{ auth.user()?.email }}</dd>
+        </div>
+        <div>
+          <dt>Teléfono</dt>
+          <dd>{{ auth.user()?.phone || 'No registrado' }}</dd>
+        </div>
+        <div>
+          <dt>Tipo de cuenta</dt>
+          <dd>Cliente</dd>
+        </div>
+      </dl>
+
+      <div class="account-actions">
+        <a class="btn btn-primary" routerLink="/">Ver el menú</a>
+        <button class="btn btn-ghost" type="button" (click)="logout()">
+          Cerrar sesión
+        </button>
+      </div>
+    </section>
+  </main>
+</div>

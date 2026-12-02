@@ -372,6 +372,30 @@
   animation: spin 0.7s linear infinite;
 }
 
+.auth-alt {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.auth-link {
+  color: var(--yellow);
+  font-weight: 700;
+}
+
+.auth-link:hover {
+  color: var(--orange);
+}
+
+.auth-hint {
+  margin: -0.4rem 0 1rem;
+  color: #7f7f7f;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
 .login-foot {
   margin: 1.4rem 0 0;
   color: #7c7c7c;

@@ -1,3 +1,14 @@
+export type UserRole = 'admin' | 'customer';
+
+export interface AuthUser {
+  _id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  phone?: string;
+  address?: string;
+}
+
 export type Category =
   | 'hamburguesas'
   | 'perros'
