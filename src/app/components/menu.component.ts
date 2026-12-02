@@ -1,6 +1,7 @@
-import { Component, computed, signal } from '@angular/core';
-import { CATEGORIES, PRODUCTS } from '../core/catalog';
-import { Category } from '../core/models';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CATEGORIES } from '../core/catalog';
+import { Category, Product } from '../core/models';
+import { ProductService } from '../core/product.service';
 import { ProductCardComponent } from './product-card.component';
 
 @Component({
@@ -9,7 +10,22 @@ import { ProductCardComponent } from './product-card.component';
   template: `
     <section class="section menu" id="menu">
       <div class="container">
-        @if (hasProducts) {
+        @if (loading()) {
+          <div class="empty-state">
+            <span>⏳</span>
+            <h3>Cargando menú</h3>
+            <p>Estamos preparando los productos para ti.</p>
+          </div>
+        } @else if (error()) {
+          <div class="empty-state">
+            <span>⚠️</span>
+            <h3>No pudimos cargar el menú</h3>
+            <p>{{ error() }}</p>
+            <button class="btn btn-primary" type="button" (click)="load()">
+              Reintentar
+            </button>
+          </div>
+        } @else if (hasProducts()) {
           <div class="section-head center">
             <span class="eyebrow">Nuestro menú</span>
             <h2 class="section-title">Elige tu antojo favorito</h2>
@@ -18,17 +34,19 @@ import { ProductCardComponent } from './product-card.component';
             </p>
           </div>
 
-          <div class="featured-block">
-            <div class="featured-head">
-              <h3>⭐ Los más pedidos</h3>
-              <span class="featured-note">Favoritos de la casa</span>
+          @if (featured().length) {
+            <div class="featured-block">
+              <div class="featured-head">
+                <h3>⭐ Los más pedidos</h3>
+                <span class="featured-note">Favoritos de la casa</span>
+              </div>
+              <div class="product-grid featured-grid">
+                @for (product of featured(); track product.id) {
+                  <app-product-card [product]="product" />
+                }
+              </div>
             </div>
-            <div class="product-grid featured-grid">
-              @for (product of featured; track product.id) {
-                <app-product-card [product]="product" />
-              }
-            </div>
-          </div>
+          }
 
           <div class="menu-toolbar">
             <label class="search-box">
@@ -90,10 +108,17 @@ import { ProductCardComponent } from './product-card.component';
     </section>
   `,
 })
-export class MenuComponent {
+export class MenuComponent implements OnInit {
+  private readonly productService = inject(ProductService);
+
   readonly categories = CATEGORIES;
-  readonly hasProducts = PRODUCTS.length > 0;
-  readonly featured = PRODUCTS.filter((product) => product.featured);
+  readonly products = signal<Product[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal('');
+  readonly hasProducts = computed(() => this.products().length > 0);
+  readonly featured = computed(() =>
+    this.products().filter((product) => product.featured),
+  );
   readonly search = signal('');
   readonly activeCategory = signal<Category | 'todos'>('todos');
 
@@ -101,7 +126,7 @@ export class MenuComponent {
     const query = this.search().trim().toLowerCase();
     const category = this.activeCategory();
 
-    return PRODUCTS.filter((product) => {
+    return this.products().filter((product) => {
       const matchCategory = category === 'todos' || product.category === category;
       const matchSearch =
         !query ||
@@ -110,6 +135,28 @@ export class MenuComponent {
       return matchCategory && matchSearch;
     });
   });
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set('');
+
+    this.productService.list().subscribe({
+      next: (products) => {
+        this.products.set(products);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set(
+          'No se pudo conectar con el menú. Revisa tu conexión e intenta de nuevo.',
+        );
+      },
+    });
+  }
 
   setCategory(category: Category | 'todos'): void {
     this.activeCategory.set(category);

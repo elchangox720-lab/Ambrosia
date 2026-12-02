@@ -1,0 +1,368 @@
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AuthService } from '../../core/auth.service';
+import { CATEGORIES } from '../../core/catalog';
+import { getApiError } from '../../core/error.util';
+import { Category, Product } from '../../core/models';
+import { ProductPayload, ProductService } from '../../core/product.service';
+import { CopPipe } from '../../shared/cop.pipe';
+
+type NoticeType = 'success' | 'error';
+type FieldName =
+  | 'name'
+  | 'category'
+  | 'description'
+  | 'price'
+  | 'oldPrice'
+  | 'emoji'
+  | 'promoTag'
+  | 'rating';
+
+interface Notice {
+  type: NoticeType;
+  text: string;
+}
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+@Component({
+  selector: 'app-admin',
+  imports: [ReactiveFormsModule, CopPipe],
+  templateUrl: './admin.html',
+  styleUrl: './admin.css',
+})
+export class Admin implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly productService = inject(ProductService);
+  protected readonly auth = inject(AuthService);
+  private readonly imageInput =
+    viewChild<ElementRef<HTMLInputElement>>('imageInput');
+
+  protected readonly categories = CATEGORIES.filter((item) => item.id !== 'todos');
+  protected readonly products = signal<Product[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly editingId = signal<string | null>(null);
+  protected readonly originalImage = signal('');
+  protected readonly imagePreview = signal('');
+  protected readonly imageName = signal('');
+  protected readonly imageError = signal('');
+  protected readonly selectedFile = signal<File | null>(null);
+  protected readonly notice = signal<Notice | null>(null);
+  protected readonly deleting = signal<Product | null>(null);
+  protected readonly deleteLoading = signal(false);
+  protected readonly isEditing = computed(() => Boolean(this.editingId()));
+  protected readonly productCount = computed(() => this.products().length);
+
+  protected readonly form = this.fb.group({
+    name: this.fb.nonNullable.control('', [
+      Validators.required,
+      Validators.minLength(2),
+      Validators.maxLength(120),
+    ]),
+    category: this.fb.nonNullable.control('hamburguesas', [Validators.required]),
+    description: this.fb.nonNullable.control('', [
+      Validators.required,
+      Validators.maxLength(2000),
+    ]),
+    price: this.fb.nonNullable.control(0, [Validators.required, Validators.min(0)]),
+    oldPrice: this.fb.control<number | null>(null, [Validators.min(0)]),
+    emoji: this.fb.nonNullable.control('🍔', [Validators.maxLength(8)]),
+    promoTag: this.fb.nonNullable.control('', [Validators.maxLength(40)]),
+    rating: this.fb.nonNullable.control(5, [
+      Validators.required,
+      Validators.min(0),
+      Validators.max(5),
+    ]),
+    featured: this.fb.nonNullable.control(false),
+    offer: this.fb.nonNullable.control(false),
+  });
+
+  private noticeTimer?: ReturnType<typeof setTimeout>;
+
+  ngOnInit() {
+    this.auth.loadMe().subscribe((user) => {
+      if (!user) {
+        this.auth.logout();
+      }
+    });
+
+    this.loadProducts();
+  }
+
+  protected loadProducts() {
+    this.loading.set(true);
+
+    this.productService.list().subscribe({
+      next: (items) => {
+        this.products.set(items);
+        this.loading.set(false);
+      },
+      error: (error) => {
+        this.loading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    if (!file) {
+      return;
+    }
+
+    this.imageError.set('');
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      this.imageError.set('Solo se permiten imágenes JPG, PNG o WEBP');
+      input.value = '';
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      this.imageError.set('La imagen no puede superar los 4 MB');
+      input.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+
+      if (!result) {
+        this.imageError.set('No se pudo leer la imagen');
+        return;
+      }
+
+      this.imagePreview.set(result);
+      this.selectedFile.set(file);
+      this.imageName.set(file.name);
+    };
+
+    reader.onerror = () => {
+      this.imageError.set('No se pudo leer la imagen');
+    };
+
+    reader.readAsDataURL(file);
+  }
+
+  protected clearImage() {
+    this.selectedFile.set(null);
+    this.imageName.set('');
+    this.imageError.set('');
+    this.imagePreview.set(this.originalImage());
+    this.resetFileInput();
+  }
+
+  protected startEdit(product: Product) {
+    this.editingId.set(product.id);
+    this.originalImage.set(product.image);
+    this.form.setValue({
+      name: product.name,
+      category: product.category,
+      description: product.description,
+      price: product.price,
+      oldPrice: product.oldPrice ?? null,
+      emoji: product.emoji || '🍔',
+      promoTag: product.promoTag || '',
+      rating: product.rating ?? 5,
+      featured: Boolean(product.featured),
+      offer: Boolean(product.offer),
+    });
+    this.imagePreview.set(product.image);
+    this.imageName.set('');
+    this.imageError.set('');
+    this.selectedFile.set(null);
+    this.resetFileInput();
+    this.focusForm();
+  }
+
+  protected cancelEdit() {
+    this.editingId.set(null);
+    this.originalImage.set('');
+    this.form.reset({
+      name: '',
+      category: 'hamburguesas',
+      description: '',
+      price: 0,
+      oldPrice: null,
+      emoji: '🍔',
+      promoTag: '',
+      rating: 5,
+      featured: false,
+      offer: false,
+    });
+    this.imagePreview.set('');
+    this.imageName.set('');
+    this.imageError.set('');
+    this.selectedFile.set(null);
+    this.resetFileInput();
+  }
+
+  protected submit() {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    if (!this.imagePreview()) {
+      this.imageError.set('Selecciona una imagen para el producto');
+      return;
+    }
+
+    const value = this.form.getRawValue();
+    const id = this.editingId();
+    const payload: ProductPayload = {
+      name: value.name.trim(),
+      category: value.category as Category,
+      description: value.description.trim(),
+      price: Number(value.price),
+      oldPrice: value.oldPrice ? Number(value.oldPrice) : null,
+      emoji: value.emoji.trim() || '🍔',
+      promoTag: value.promoTag.trim(),
+      featured: Boolean(value.featured),
+      offer: Boolean(value.offer),
+      rating: Number(value.rating),
+    };
+
+    if (!id || this.selectedFile()) {
+      payload.image = this.imagePreview();
+    }
+
+    this.saving.set(true);
+
+    const request = id
+      ? this.productService.update(id, payload)
+      : this.productService.create(payload);
+
+    request.subscribe({
+      next: (response) => {
+        this.saving.set(false);
+        this.showNotice('success', response.message);
+        this.loadProducts();
+        this.cancelEdit();
+      },
+      error: (error) => {
+        this.saving.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected confirmDelete(product: Product) {
+    this.deleting.set(product);
+  }
+
+  protected cancelDelete() {
+    if (this.deleteLoading()) return;
+    this.deleting.set(null);
+  }
+
+  protected deleteConfirmed() {
+    const product = this.deleting();
+
+    if (!product) return;
+
+    this.deleteLoading.set(true);
+
+    this.productService.delete(product.id).subscribe({
+      next: (response) => {
+        this.deleteLoading.set(false);
+        this.deleting.set(null);
+        this.showNotice('success', response.message);
+
+        if (this.editingId() === product.id) {
+          this.cancelEdit();
+        }
+
+        this.loadProducts();
+      },
+      error: (error) => {
+        this.deleteLoading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected fieldError(control: FieldName) {
+    const field = this.form.controls[control];
+
+    if (!field.touched || field.valid) return '';
+
+    if (field.hasError('required')) return 'Este campo es obligatorio';
+
+    if (field.hasError('minlength')) {
+      return control === 'name'
+        ? 'El nombre debe tener al menos 2 caracteres'
+        : 'El valor es demasiado corto';
+    }
+
+    if (field.hasError('maxlength')) {
+      if (control === 'name') return 'El nombre no puede superar los 120 caracteres';
+      if (control === 'description') {
+        return 'La descripción no puede superar los 2000 caracteres';
+      }
+      if (control === 'emoji') return 'El emoji no puede superar los 8 caracteres';
+      if (control === 'promoTag') {
+        return 'La etiqueta no puede superar los 40 caracteres';
+      }
+    }
+
+    if (field.hasError('min')) {
+      if (control === 'price' || control === 'oldPrice') {
+        return 'El precio no puede ser negativo';
+      }
+      if (control === 'rating') return 'La calificación mínima es 0';
+    }
+
+    if (field.hasError('max')) return 'La calificación máxima es 5';
+
+    return '';
+  }
+
+  protected categoryLabel(category: string) {
+    return this.categories.find((item) => item.id === category)?.label ?? category;
+  }
+
+  protected focusForm() {
+    document.getElementById('product-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    window.setTimeout(() => {
+      document.getElementById('product-name')?.focus();
+    }, 350);
+  }
+
+  protected logout() {
+    this.auth.logout();
+  }
+
+  protected showNotice(type: NoticeType, text: string) {
+    this.notice.set({ type, text });
+
+    if (this.noticeTimer) {
+      clearTimeout(this.noticeTimer);
+    }
+
+    this.noticeTimer = setTimeout(() => this.notice.set(null), 4500);
+  }
+
+  private resetFileInput() {
+    const input = this.imageInput()?.nativeElement;
+
+    if (input) {
+      input.value = '';
+    }
+  }
+}

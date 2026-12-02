@@ -1,0 +1,466 @@
+<div class="admin-shell">
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="/">
+        <img class="brand-logo" src="ambrosia-logo.jpg" alt="Ambrosia" width="44" height="44" />
+        <span class="brand-copy">
+          <strong>Ambrosia</strong>
+          <small>Panel de administración</small>
+        </span>
+      </a>
+
+      <div class="topbar__actions">
+        <div class="user-chip">
+          <span class="user-avatar">{{ auth.user()?.name?.charAt(0) || 'A' }}</span>
+          <span class="user-copy">
+            <strong>{{ auth.user()?.name || 'Administrador' }}</strong>
+            <small>{{ auth.user()?.email || '' }}</small>
+          </span>
+        </div>
+        <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="logout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 17l5-5-5-5" />
+            <path d="M15 12H3" />
+            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+          </svg>
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    @if (notice(); as noticeMessage) {
+      <div
+        class="notice"
+        [class.notice--error]="noticeMessage.type === 'error'"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="notice__icon">
+          @if (noticeMessage.type === 'success') {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          } @else {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v6" />
+              <path d="M12 16.5v.01" />
+            </svg>
+          }
+        </span>
+        <span>{{ noticeMessage.text }}</span>
+        <button class="notice__close" type="button" (click)="notice.set(null)" aria-label="Cerrar mensaje">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+    }
+
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">Catálogo</p>
+        <h1>Productos</h1>
+        <p class="page-heading__subtitle">
+          Agrega, edita y elimina los productos que aparecen en el menú de Ambrosia.
+        </p>
+      </div>
+      <div class="stat-card">
+        <strong>{{ productCount() }}</strong>
+        <span>{{ productCount() === 1 ? 'producto' : 'productos' }}</span>
+      </div>
+    </section>
+
+    <div class="admin-grid">
+      <section class="card form-card" id="product-form">
+        <div class="card-head">
+          <div>
+            <h2>{{ isEditing() ? 'Editar producto' : 'Nuevo producto' }}</h2>
+            <p>
+              {{ isEditing() ? 'Actualiza la información y guarda los cambios.' : 'Completa los datos para agregarlo al menú.' }}
+            </p>
+          </div>
+          @if (isEditing()) {
+            <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="cancelEdit()">
+              Cancelar
+            </button>
+          }
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="field">
+            <label class="field-label" for="product-name">Nombre</label>
+            <input
+              id="product-name"
+              class="field-input"
+              type="text"
+              formControlName="name"
+              maxlength="120"
+              placeholder="Ej. Hamburguesa Ambrosia"
+              [class.is-invalid]="fieldError('name')"
+              [attr.aria-invalid]="fieldError('name') ? 'true' : 'false'"
+            />
+            @if (fieldError('name')) {
+              <p class="field-error">{{ fieldError('name') }}</p>
+            }
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label" for="product-category">Categoría</label>
+              <select
+                id="product-category"
+                class="field-input"
+                formControlName="category"
+                [class.is-invalid]="fieldError('category')"
+                [attr.aria-invalid]="fieldError('category') ? 'true' : 'false'"
+              >
+                @for (cat of categories; track cat.id) {
+                  <option [value]="cat.id">{{ cat.emoji }} {{ cat.label }}</option>
+                }
+              </select>
+              @if (fieldError('category')) {
+                <p class="field-error">{{ fieldError('category') }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="product-emoji">Emoji</label>
+              <input
+                id="product-emoji"
+                class="field-input"
+                type="text"
+                formControlName="emoji"
+                maxlength="8"
+                placeholder="🍔"
+                [class.is-invalid]="fieldError('emoji')"
+                [attr.aria-invalid]="fieldError('emoji') ? 'true' : 'false'"
+              />
+              @if (fieldError('emoji')) {
+                <p class="field-error">{{ fieldError('emoji') }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="product-description">Descripción</label>
+            <textarea
+              id="product-description"
+              class="field-input"
+              formControlName="description"
+              rows="4"
+              maxlength="2000"
+              placeholder="Describe los ingredientes y características del producto"
+              [class.is-invalid]="fieldError('description')"
+              [attr.aria-invalid]="fieldError('description') ? 'true' : 'false'"
+            ></textarea>
+            @if (fieldError('description')) {
+              <p class="field-error">{{ fieldError('description') }}</p>
+            }
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label" for="product-price">Precio</label>
+              <input
+                id="product-price"
+                class="field-input"
+                type="number"
+                formControlName="price"
+                min="0"
+                step="100"
+                placeholder="0"
+                [class.is-invalid]="fieldError('price')"
+                [attr.aria-invalid]="fieldError('price') ? 'true' : 'false'"
+              />
+              @if (fieldError('price')) {
+                <p class="field-error">{{ fieldError('price') }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="product-old-price">Precio anterior</label>
+              <input
+                id="product-old-price"
+                class="field-input"
+                type="number"
+                formControlName="oldPrice"
+                min="0"
+                step="100"
+                placeholder="Opcional"
+                [class.is-invalid]="fieldError('oldPrice')"
+                [attr.aria-invalid]="fieldError('oldPrice') ? 'true' : 'false'"
+              />
+              @if (fieldError('oldPrice')) {
+                <p class="field-error">{{ fieldError('oldPrice') }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label class="field-label" for="product-promo-tag">Etiqueta promocional</label>
+              <input
+                id="product-promo-tag"
+                class="field-input"
+                type="text"
+                formControlName="promoTag"
+                maxlength="40"
+                placeholder="Ej. 2x1, Nuevo, Recomendado"
+                [class.is-invalid]="fieldError('promoTag')"
+                [attr.aria-invalid]="fieldError('promoTag') ? 'true' : 'false'"
+              />
+              @if (fieldError('promoTag')) {
+                <p class="field-error">{{ fieldError('promoTag') }}</p>
+              }
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="product-rating">Calificación</label>
+              <input
+                id="product-rating"
+                class="field-input"
+                type="number"
+                formControlName="rating"
+                min="0"
+                max="5"
+                step="0.1"
+                placeholder="5"
+                [class.is-invalid]="fieldError('rating')"
+                [attr.aria-invalid]="fieldError('rating') ? 'true' : 'false'"
+              />
+              @if (fieldError('rating')) {
+                <p class="field-error">{{ fieldError('rating') }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="checks">
+            <label class="check">
+              <input type="checkbox" formControlName="featured" />
+              <span>Destacado en el menú</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" formControlName="offer" />
+              <span>Mostrar como oferta</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Imagen</span>
+
+            <div class="image-picker" [class.image-picker--filled]="imagePreview()">
+              @if (imagePreview(); as preview) {
+                <div class="image-preview">
+                  <img [src]="preview" alt="Vista previa del producto" />
+                </div>
+              } @else {
+                <div class="image-placeholder">
+                  <span class="image-placeholder__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="18" height="16" rx="2" />
+                      <circle cx="8.5" cy="9" r="1.5" />
+                      <path d="m21 15-5-5L5 20" />
+                    </svg>
+                  </span>
+                  <strong>Sube una imagen</strong>
+                  <span>JPG, PNG o WEBP · máximo 4 MB</span>
+                </div>
+              }
+
+              <input
+                #imageInput
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                (change)="onFileSelected($event)"
+                hidden
+              />
+
+              <div class="image-actions">
+                <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="imageInput.click()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 16V4" />
+                    <path d="m7 9 5-5 5 5" />
+                    <path d="M4 20h16" />
+                  </svg>
+                  {{ imagePreview() ? 'Reemplazar imagen' : 'Seleccionar imagen' }}
+                </button>
+                @if (selectedFile()) {
+                  <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="clearImage()">
+                    Quitar
+                  </button>
+                }
+              </div>
+            </div>
+
+            @if (imageName()) {
+              <p class="file-name">{{ imageName() }}</p>
+            }
+            @if (imageError()) {
+              <p class="field-error">{{ imageError() }}</p>
+            }
+          </div>
+
+          <button
+            class="admin-btn admin-btn--primary admin-btn--block"
+            type="submit"
+            [disabled]="saving() || form.invalid || !imagePreview()"
+          >
+            @if (saving()) {
+              <span class="admin-spinner"></span>
+              Guardando...
+            } @else if (isEditing()) {
+              Guardar cambios
+            } @else {
+              Agregar producto
+            }
+          </button>
+        </form>
+      </section>
+
+      <section class="card list-card">
+        <div class="card-head">
+          <div>
+            <h2>Productos registrados</h2>
+            <p>{{ productCount() }} {{ productCount() === 1 ? 'producto en el catálogo' : 'productos en el catálogo' }}</p>
+          </div>
+          <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="loadProducts()" [disabled]="loading()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+              <path d="M20 4v5h-5" />
+            </svg>
+            Actualizar
+          </button>
+        </div>
+
+        @if (loading()) {
+          <div class="loading-state">
+            <span class="admin-spinner"></span>
+            <span>Cargando productos...</span>
+          </div>
+        } @else if (products().length === 0) {
+          <div class="empty-state">
+            <span class="empty-state__icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" />
+                <path d="m4 7.5 8 4.5 8-4.5" />
+                <path d="M12 12v9" />
+              </svg>
+            </span>
+            <h3>Tu catálogo está vacío</h3>
+            <p>Agrega tu primer producto usando el formulario.</p>
+            <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="focusForm()">
+              Crear el primero
+            </button>
+          </div>
+        } @else {
+          <ul class="product-list">
+            @for (product of products(); track product.id) {
+              <li class="product-item" [class.product-item--editing]="editingId() === product.id">
+                <div class="product-image">
+                  <img [src]="product.image" [alt]="product.name" />
+                </div>
+
+                <div class="product-info">
+                  <div class="product-title">
+                    <h3>{{ product.name }}</h3>
+                    @if (product.featured) {
+                      <span class="tag tag--top">★ Top</span>
+                    }
+                    @if (product.offer) {
+                      <span class="tag tag--offer">Oferta</span>
+                    }
+                    @if (editingId() === product.id) {
+                      <span class="tag">Editando</span>
+                    }
+                  </div>
+                  <p class="product-category">{{ categoryLabel(product.category) }}</p>
+                  <p class="product-desc">{{ product.description }}</p>
+                  <div class="product-price">
+                    <strong>{{ product.price | cop }}</strong>
+                    @if (product.oldPrice) {
+                      <span>{{ product.oldPrice | cop }}</span>
+                    }
+                  </div>
+                </div>
+
+                <div class="product-actions">
+                  <button
+                    class="icon-btn"
+                    type="button"
+                    (click)="startEdit(product)"
+                    [attr.aria-label]="'Editar ' + product.name"
+                    title="Editar"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                    </svg>
+                  </button>
+                  <button
+                    class="icon-btn icon-btn--danger"
+                    type="button"
+                    (click)="confirmDelete(product)"
+                    [attr.aria-label]="'Eliminar ' + product.name"
+                    title="Eliminar"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18" />
+                      <path d="M8 6V4h8v2" />
+                      <path d="M19 6l-1 14H6L5 6" />
+                      <path d="M10 11v5" />
+                      <path d="M14 11v5" />
+                    </svg>
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  </main>
+
+  @if (deleting(); as productToDelete) {
+    <div class="modal-backdrop" (click)="cancelDelete()">
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-title"
+        (click)="$event.stopPropagation()"
+      >
+        <span class="modal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6h18" />
+            <path d="M8 6V4h8v2" />
+            <path d="M19 6l-1 14H6L5 6" />
+            <path d="M10 11v5" />
+            <path d="M14 11v5" />
+          </svg>
+        </span>
+        <h2 id="delete-title">Eliminar producto</h2>
+        <p>
+          ¿Seguro que quieres eliminar <strong>{{ productToDelete.name }}</strong>?
+          Esta acción no se puede deshacer.
+        </p>
+        <div class="modal-actions">
+          <button class="admin-btn admin-btn--ghost" type="button" (click)="cancelDelete()" [disabled]="deleteLoading()">
+            Cancelar
+          </button>
+          <button class="admin-btn admin-btn--danger" type="button" (click)="deleteConfirmed()" [disabled]="deleteLoading()">
+            @if (deleteLoading()) {
+              <span class="admin-spinner"></span>
+              Eliminando...
+            } @else {
+              Sí, eliminar
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
