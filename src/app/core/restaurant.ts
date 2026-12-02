@@ -1,8 +1,8 @@
 export const RESTAURANT = {
   name: 'Ambrosia',
   tagline: 'Sabor que te enamora',
-  whatsappNumber: '573001234567',
-  phoneDisplay: '+57 300 123 4567',
+  whatsappNumber: '573222326038',
+  phoneDisplay: '+57 322 232 6038',
   email: 'hola@ambrosia.com',
   address: 'Calle 123 #45-67, Bogotá, Colombia',
   city: 'Bogotá, Colombia',
