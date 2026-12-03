@@ -99,19 +99,14 @@
       </section>
     } @else if (receipt(); as data) {
       @if (whatsappUrl()) {
-        <section class="receipt-redirect" aria-label="Enviar recibo por WhatsApp">
+        <section class="receipt-redirect" aria-label="Enviar pedido por WhatsApp">
           <div>
             <strong>Tu pedido está guardado.</strong>
-            <span>Envía la imagen del recibo para que el restaurante reciba el pedido.</span>
+            <span>Para que el restaurante lo reciba, envíalo por WhatsApp.</span>
           </div>
-          <button
-            class="receipt-redirect-button"
-            type="button"
-            (click)="shareReceiptOnWhatsApp()"
-            [disabled]="sharing()"
-          >
-            {{ sharing() ? 'Preparando...' : 'Enviar recibo por WhatsApp' }}
-          </button>
+          <a class="receipt-redirect-button" [href]="whatsappUrl()" target="_blank" rel="noopener">
+            Enviar por WhatsApp
+          </a>
         </section>
       }
 
