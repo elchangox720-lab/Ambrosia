@@ -23,6 +23,7 @@ export class ReceiptPage implements OnInit {
   protected readonly qrCode = signal('');
   protected readonly notice = signal('');
   protected readonly whatsappUrl = signal('');
+  protected readonly sharing = signal(false);
   protected readonly downloading = signal(false);
 
   private noticeTimer?: ReturnType<typeof setTimeout>;
@@ -115,6 +116,61 @@ export class ReceiptPage implements OnInit {
         ? 'Enlace del recibo copiado al portapapeles.'
         : 'Copia este enlace para compartir tu recibo.',
     );
+  }
+
+  protected async shareReceiptOnWhatsApp(): Promise<void> {
+    const sheet = this.receiptSheet()?.nativeElement;
+    const receipt = this.receipt();
+
+    if (!sheet || !receipt || this.sharing()) return;
+
+    this.sharing.set(true);
+
+    try {
+      const { default: html2canvas } = await import('html2canvas');
+      const canvas = await html2canvas(sheet, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      });
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+
+      if (!blob) {
+        throw new Error('No se pudo generar la imagen del recibo');
+      }
+
+      const fileName = `recibo-${receipt.number}.png`;
+      const file = new File([blob], fileName, { type: 'image/png' });
+      const shareData: ShareData = {
+        files: [file],
+        title: `Recibo ${receipt.number}`,
+        text: `Recibo ${receipt.number} - ${receipt.business.name}`,
+      };
+
+      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        await navigator.share(shareData);
+        return;
+      }
+
+      const downloadUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = downloadUrl;
+      anchor.download = fileName;
+      anchor.click();
+      URL.revokeObjectURL(downloadUrl);
+
+      if (this.whatsappUrl()) {
+        window.open(this.whatsappUrl(), '_blank', 'noopener');
+      }
+
+      this.showNotice('Imagen descargada. Adjúntala en WhatsApp.');
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      this.showNotice('No se pudo compartir la imagen. Intenta de nuevo.');
+    } finally {
+      this.sharing.set(false);
+    }
   }
 
   protected async downloadPdf(): Promise<void> {

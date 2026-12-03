@@ -728,6 +728,11 @@
   background: #4be083;
 }
 
+.receipt-redirect-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .receipt-toast {
   position: fixed;
   right: 1rem;
