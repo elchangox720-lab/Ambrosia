@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { OrderPayload } from './models';
+import { OrderPayload, Receipt } from './models';
 
 interface OrderResponse {
   ok: boolean;
@@ -12,6 +12,7 @@ interface OrderResponse {
   total: number;
   whatsappSent: boolean;
   whatsappMessageId?: string;
+  receipt?: Receipt;
 }
 
 @Injectable({ providedIn: 'root' })

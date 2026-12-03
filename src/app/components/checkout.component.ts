@@ -1,10 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { CartService } from '../core/cart.service';
 import { getApiError } from '../core/error.util';
-import { CustomerOrder } from '../core/models';
+import { CustomerOrder, PaymentMethod } from '../core/models';
 import { OrderService } from '../core/order.service';
 import { RESTAURANT } from '../core/restaurant';
 import { ToastService } from '../core/toast.service';
@@ -48,6 +49,16 @@ import { CopPipe } from '../shared/cop.pipe';
               />
             </label>
 
+            <label class="field">
+              <span>Documento o NIT para el recibo</span>
+              <input
+                name="identification"
+                [(ngModel)]="form.identification"
+                placeholder="Opcional"
+                autocomplete="off"
+              />
+            </label>
+
             <div class="field">
               <span>Tipo de entrega</span>
               <div class="segmented">
@@ -79,6 +90,17 @@ import { CopPipe } from '../shared/cop.pipe';
                 />
               </label>
             }
+
+            <label class="field">
+              <span>Forma de pago</span>
+              <select name="paymentMethod" [(ngModel)]="form.paymentMethod">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Nequi">Nequi</option>
+                <option value="Daviplata">Daviplata</option>
+                <option value="Transferencia">Transferencia bancaria</option>
+                <option value="Tarjeta">Tarjeta</option>
+              </select>
+            </label>
 
             <label class="field">
               <span>Observaciones generales del pedido</span>
@@ -146,15 +168,18 @@ export class CheckoutComponent {
   private readonly auth = inject(AuthService);
   private readonly orders = inject(OrderService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
 
   readonly error = signal('');
   readonly sending = signal(false);
 
   form = {
     name: this.auth.user()?.name || '',
+    identification: '',
     phone: this.auth.user()?.phone || '',
     address: this.auth.user()?.address || '',
     deliveryType: 'domicilio' as 'domicilio' | 'recoger',
+    paymentMethod: 'Efectivo' as PaymentMethod,
     notes: '',
   };
 
@@ -190,6 +215,7 @@ export class CheckoutComponent {
 
     const order: CustomerOrder = {
       customerName: this.form.name.trim(),
+      identification: this.form.identification.trim(),
       phone: this.form.phone.trim(),
       address: this.form.address.trim(),
       deliveryType: this.form.deliveryType,
@@ -197,6 +223,7 @@ export class CheckoutComponent {
       items: this.cart.items().map((item) => ({
         productId: item.product.id,
         name: item.product.name,
+        description: item.product.description,
         price: item.product.price,
         qty: item.qty,
         notes: item.notes,
@@ -204,6 +231,7 @@ export class CheckoutComponent {
       subtotal: this.cart.subtotal(),
       deliveryFee: this.deliveryFee,
       total: this.total,
+      paymentMethod: this.form.paymentMethod,
     };
 
     this.sending.set(true);
@@ -220,6 +248,13 @@ export class CheckoutComponent {
 
           this.cart.clear();
           this.ui.closeCheckout();
+
+          if (response.receipt?.accessToken) {
+            this.toast.show('Pedido enviado. Tu recibo digital está listo.', 'success');
+            this.router.navigate(['/recibo', response.receipt.accessToken]);
+            return;
+          }
+
           this.toast.show('Pedido enviado a WhatsApp. El restaurante lo recibió.', 'success');
         },
         error: (error) => {

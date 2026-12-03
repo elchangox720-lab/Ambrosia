@@ -1,0 +1,297 @@
+<div class="receipt-page">
+  <header class="receipt-topbar">
+    <a class="receipt-brand" routerLink="/">
+      <img src="ambrosia-logo.jpg" alt="Ambrosia Club Coffee" width="44" height="44" />
+      <span>
+        <strong>Ambrosia</strong>
+        <small>Recibo digital</small>
+      </span>
+    </a>
+
+    <nav class="receipt-actions" aria-label="Acciones del recibo">
+      @if (auth.isCustomer()) {
+        <a class="receipt-action" routerLink="/cuenta">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <path d="M8 6h13M8 12h13M8 18h13" stroke-linecap="round" />
+            <circle cx="3.5" cy="6" r="1" fill="currentColor" stroke="none" />
+            <circle cx="3.5" cy="12" r="1" fill="currentColor" stroke="none" />
+            <circle cx="3.5" cy="18" r="1" fill="currentColor" stroke="none" />
+          </svg>
+          <span>Mis recibos</span>
+        </a>
+      }
+
+      <button class="receipt-action" type="button" (click)="share()">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <circle cx="18" cy="5" r="2.5" />
+          <circle cx="6" cy="12" r="2.5" />
+          <circle cx="18" cy="19" r="2.5" />
+          <path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" stroke-linecap="round" />
+        </svg>
+        <span>Compartir</span>
+      </button>
+
+      <button class="receipt-action" type="button" (click)="print()">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="M7 9V4h10v5" stroke-linecap="round" />
+          <path
+            d="M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
+            stroke-linecap="round"
+          />
+          <path d="M7 14h10v6H7z" stroke-linejoin="round" />
+        </svg>
+        <span>Imprimir</span>
+      </button>
+
+      <button
+        class="receipt-action receipt-action--primary"
+        type="button"
+        (click)="downloadPdf()"
+        [disabled]="downloading()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <path d="M12 3v11" stroke-linecap="round" />
+          <path d="m7.5 9.5 4.5 4.5 4.5-4.5" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M5 19h14" stroke-linecap="round" />
+        </svg>
+        <span>{{ downloading() ? 'Generando...' : 'Descargar PDF' }}</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="receipt-main">
+    @if (loading()) {
+      <section class="receipt-state">
+        <span class="state-spinner" aria-hidden="true"></span>
+        <h1>Preparando tu recibo</h1>
+        <p>Estamos cargando el comprobante digital.</p>
+      </section>
+    } @else if (error()) {
+      <section class="receipt-state receipt-state--error">
+        <span class="state-icon">!</span>
+        <h1>Recibo no disponible</h1>
+        <p>{{ error() }}</p>
+        <a class="btn btn-primary" routerLink="/">Volver a la tienda</a>
+      </section>
+    } @else if (receipt(); as data) {
+      @if (notice()) {
+        <div class="receipt-toast" role="status" aria-live="polite">{{ notice() }}</div>
+      }
+
+      <section class="receipt-sheet" #receiptSheet>
+        <header class="receipt-sheet-head">
+          <div class="business-block">
+            <div class="business-logo">
+              <img src="ambrosia-logo.jpg" [alt]="data.business.name" />
+            </div>
+            <div class="business-copy">
+              <p class="receipt-kicker">Comprobante de compra</p>
+              <h1>{{ data.business.name }}</h1>
+              <p>NIT {{ data.business.nit }}</p>
+              <p>{{ data.business.address }}</p>
+              <p>{{ data.business.phone }} · {{ data.business.email }}</p>
+            </div>
+          </div>
+
+          <div class="receipt-meta">
+            <div class="meta-line">
+              <span>Recibo</span>
+              <strong>{{ data.number }}</strong>
+            </div>
+            <div class="meta-line">
+              <span>Emitido</span>
+              <strong>{{ formatDate(data.issuedAt) }}</strong>
+            </div>
+            <span class="status-pill {{ statusClass(data.payment.status) }}">
+              {{ statusLabel(data.payment.status) }}
+            </span>
+          </div>
+        </header>
+
+        <div class="receipt-divider" aria-hidden="true"><span></span></div>
+
+        <section class="receipt-info-grid">
+          <article class="info-card">
+            <p class="info-label">Facturado a</p>
+            <h2>{{ data.customer.name }}</h2>
+            <dl>
+              <div>
+                <dt>Identificación</dt>
+                <dd>{{ data.customer.identification }}</dd>
+              </div>
+              <div>
+                <dt>Teléfono</dt>
+                <dd>{{ data.customer.phone || 'No registrado' }}</dd>
+              </div>
+              <div>
+                <dt>
+                  {{ data.deliveryType === 'domicilio' ? 'Dirección de entrega' : 'Entrega' }}
+                </dt>
+                <dd>
+                  {{
+                    data.deliveryType === 'domicilio'
+                      ? data.customer.address || 'No registrada'
+                      : 'Recoger en el establecimiento'
+                  }}
+                </dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="info-card info-card--payment">
+            <p class="info-label">Información de pago</p>
+            <div class="payment-line">
+              <span>Método</span>
+              <strong>{{ data.payment.method }}</strong>
+            </div>
+            <div class="payment-line">
+              <span>Estado</span>
+              <strong class="payment-status {{ statusClass(data.payment.status) }}">
+                {{ statusLabel(data.payment.status) }}
+              </strong>
+            </div>
+            <div class="payment-line">
+              <span>Valor recibido</span>
+              <strong>{{ data.payment.amountReceived | cop }}</strong>
+            </div>
+            <div class="payment-line payment-line--balance">
+              <span>Saldo pendiente</span>
+              <strong>{{ data.payment.balanceDue | cop }}</strong>
+            </div>
+          </article>
+        </section>
+
+        <section class="items-block">
+          <div class="section-heading">
+            <span>Detalle de la compra</span>
+            <span>{{ data.items.length }} {{ data.items.length === 1 ? 'ítem' : 'ítems' }}</span>
+          </div>
+
+          <div class="items-table-wrap">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th scope="col">Producto</th>
+                  <th scope="col">Cant.</th>
+                  <th scope="col">Precio unit.</th>
+                  <th scope="col">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of data.items; track $index) {
+                  <tr>
+                    <td>
+                      <strong>{{ item.name }}</strong>
+                      @if (item.description) {
+                        <span class="item-description">{{ item.description }}</span>
+                      }
+                      @if (item.notes) {
+                        <span class="item-notes">Nota: {{ item.notes }}</span>
+                      }
+                    </td>
+                    <td>{{ item.qty }}</td>
+                    <td>{{ item.unitPrice | cop }}</td>
+                    <td>{{ item.subtotal | cop }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="receipt-bottom">
+          <div class="receipt-notes">
+            <p class="info-label">Notas del pedido</p>
+            <p>{{ data.notes || 'Sin observaciones adicionales.' }}</p>
+            <p class="thanks-line">Gracias por confiar en {{ data.business.name }}.</p>
+          </div>
+
+          <div class="totals-card">
+            <div class="totals-line">
+              <span>Subtotal</span>
+              <strong>{{ data.subtotal | cop }}</strong>
+            </div>
+            @if (data.discount > 0) {
+              <div class="totals-line totals-line--discount">
+                <span>Descuento</span>
+                <strong>- {{ data.discount | cop }}</strong>
+              </div>
+            }
+            @if (data.deliveryFee > 0) {
+              <div class="totals-line">
+                <span>Domicilio</span>
+                <strong>{{ data.deliveryFee | cop }}</strong>
+              </div>
+            }
+            @if (data.additionalFees > 0) {
+              <div class="totals-line">
+                <span>Costos adicionales</span>
+                <strong>{{ data.additionalFees | cop }}</strong>
+              </div>
+            }
+            <div class="totals-line totals-line--total">
+              <span>{{ data.payment.status === 'PAGADO' ? 'Total pagado' : 'Total a pagar' }}</span>
+              <strong>{{ data.total | cop }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <footer class="receipt-footer">
+          <div class="footer-thanks">
+            <strong>Gracias por tu compra.</strong>
+            <span>
+              Este comprobante fue generado automáticamente y conserva la información original del
+              pedido.
+            </span>
+            <small>{{ data.business.website }}</small>
+          </div>
+
+          <div class="qr-block">
+            @if (qrCode()) {
+              <img [src]="qrCode()" alt="Código QR para consultar el recibo" />
+            }
+            <span>Escanea para consultar este recibo</span>
+          </div>
+        </footer>
+
+        @if (data.payment.status === 'PAGADO') {
+          <div class="receipt-stamp receipt-stamp--paid" aria-label="Recibo pagado">PAGADO</div>
+        }
+        @if (data.payment.status === 'CANCELADO') {
+          <div class="receipt-stamp receipt-stamp--cancelled" aria-label="Recibo cancelado">
+            CANCELADO
+          </div>
+        }
+      </section>
+
+      <p class="receipt-legal">
+        Código de verificación: {{ data.accessToken }} · Emitido el
+        {{ formatShortDate(data.issuedAt) }}
+      </p>
+    }
+  </main>
+</div>

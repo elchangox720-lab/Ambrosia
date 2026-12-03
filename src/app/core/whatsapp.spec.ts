@@ -4,19 +4,29 @@ import { buildWhatsAppLink, buildWhatsAppMessage } from './whatsapp';
 describe('whatsapp', () => {
   const order: CustomerOrder = {
     customerName: 'Ana',
+    identification: '1020304050',
     phone: '3001234567',
     address: 'Calle 1 #2-3',
     deliveryType: 'domicilio',
     notes: 'Sin cebolla',
+    paymentMethod: 'Efectivo',
     items: [
       {
         productId: 'clasica-ambrosia',
         name: 'Clásica Ambrosia',
+        description: 'Hamburguesa de prueba',
         price: 18900,
         qty: 2,
         notes: 'Sin cebolla',
       },
-      { productId: 'gaseosa', name: 'Gaseosa', price: 4900, qty: 1, notes: '' },
+      {
+        productId: 'gaseosa',
+        name: 'Gaseosa',
+        description: 'Bebida de prueba',
+        price: 4900,
+        qty: 1,
+        notes: '',
+      },
     ],
     subtotal: 42700,
     deliveryFee: 5000,

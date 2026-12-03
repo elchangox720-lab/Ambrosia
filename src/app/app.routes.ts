@@ -1,10 +1,5 @@
 import { Routes } from '@angular/router';
-import {
-  adminGuard,
-  adminGuestGuard,
-  customerGuard,
-  customerGuestGuard,
-} from './core/auth.guard';
+import { adminGuard, adminGuestGuard, customerGuard, customerGuestGuard } from './core/auth.guard';
 import { Home } from './pages/home/home';
 
 export const routes: Routes = [
@@ -18,9 +13,7 @@ export const routes: Routes = [
   {
     path: 'cuenta/registro',
     loadComponent: () =>
-      import('./pages/customer-register/customer-register').then(
-        (m) => m.CustomerRegister,
-      ),
+      import('./pages/customer-register/customer-register').then((m) => m.CustomerRegister),
     canActivate: [customerGuestGuard],
   },
   {
@@ -28,6 +21,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/account/account').then((m) => m.Account),
     canActivate: [customerGuard],
     pathMatch: 'full',
+  },
+  {
+    path: 'recibo/:token',
+    loadComponent: () => import('./pages/receipt/receipt').then((m) => m.ReceiptPage),
   },
   {
     path: 'admin/login',
