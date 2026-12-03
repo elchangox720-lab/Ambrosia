@@ -17,7 +17,12 @@ import { CopPipe } from '../shared/cop.pipe';
             <span class="eyebrow">Tu pedido</span>
             <h2>Carrito</h2>
           </div>
-          <button class="icon-btn" type="button" (click)="ui.closeCart()" aria-label="Cerrar carrito">
+          <button
+            class="icon-btn"
+            type="button"
+            (click)="ui.closeCart()"
+            aria-label="Cerrar carrito"
+          >
             ✕
           </button>
         </header>
@@ -30,7 +35,7 @@ import { CopPipe } from '../shared/cop.pipe';
           </div>
         } @else {
           <ul class="cart-list">
-            @for (item of cart.items(); track item.product.id) {
+            @for (item of cart.items(); track item.id) {
               <li class="cart-item">
                 <img
                   [src]="item.product.image"
@@ -40,10 +45,17 @@ import { CopPipe } from '../shared/cop.pipe';
                 <div class="cart-item-info">
                   <strong>{{ item.product.name }}</strong>
                   <span class="cart-item-price">{{ item.product.price | cop }}</span>
+                  @if (item.notes) {
+                    <span class="cart-item-notes">{{ item.notes }}</span>
+                  }
                   <div class="qty">
-                    <button type="button" (click)="cart.decrease(item.product.id)" aria-label="Disminuir">−</button>
+                    <button type="button" (click)="cart.decrease(item.id)" aria-label="Disminuir">
+                      −
+                    </button>
                     <span>{{ item.qty }}</span>
-                    <button type="button" (click)="cart.increase(item.product.id)" aria-label="Aumentar">+</button>
+                    <button type="button" (click)="cart.increase(item.id)" aria-label="Aumentar">
+                      +
+                    </button>
                   </div>
                 </div>
                 <div class="cart-item-end">
@@ -51,7 +63,7 @@ import { CopPipe } from '../shared/cop.pipe';
                   <button
                     class="remove-btn"
                     type="button"
-                    (click)="cart.remove(item.product.id)"
+                    (click)="cart.remove(item.id)"
                     aria-label="Eliminar producto"
                   >
                     ✕
@@ -62,12 +74,18 @@ import { CopPipe } from '../shared/cop.pipe';
           </ul>
 
           <footer class="drawer-foot">
-            <div class="row"><span>Subtotal</span><strong>{{ cart.subtotal() | cop }}</strong></div>
-            <div class="row"><span>Domicilio</span><strong>{{ deliveryFee | cop }}</strong></div>
+            <div class="row">
+              <span>Subtotal</span><strong>{{ cart.subtotal() | cop }}</strong>
+            </div>
+            <div class="row">
+              <span>Domicilio</span><strong>{{ deliveryFee | cop }}</strong>
+            </div>
             <div class="row total">
               <span>Total</span><strong>{{ cart.subtotal() + deliveryFee | cop }}</strong>
             </div>
-            <p class="drawer-note">Si recoges en el establecimiento, el domicilio se descuenta al finalizar.</p>
+            <p class="drawer-note">
+              Si recoges en el establecimiento, el domicilio se descuenta al finalizar.
+            </p>
             <button class="btn btn-primary btn-block" type="button" (click)="ui.openCheckout()">
               Continuar pedido
             </button>

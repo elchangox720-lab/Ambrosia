@@ -3,6 +3,14 @@ import { CartItem, Product } from './models';
 
 const STORAGE_KEY = 'ambrosia-cart';
 
+function createId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CartService {
   private readonly _items = signal<CartItem[]>(this.load());
@@ -10,41 +18,37 @@ export class CartService {
 
   readonly count = computed(() => this._items().reduce((sum, item) => sum + item.qty, 0));
   readonly subtotal = computed(() =>
-    this._items().reduce((sum, item) => sum + item.product.price * item.qty, 0)
+    this._items().reduce((sum, item) => sum + item.product.price * item.qty, 0),
   );
 
-  add(product: Product): void {
-    const items = this._items();
-    const existing = items.find((item) => item.product.id === product.id);
-
-    if (existing) {
-      this.commit(
-        items.map((item) =>
-          item.product.id === product.id ? { ...item, qty: item.qty + 1 } : item
-        )
-      );
-      return;
-    }
-
-    this.commit([...items, { product, qty: 1 }]);
+  add(product: Product, notes = ''): void {
+    this.commit([
+      ...this._items(),
+      {
+        id: createId(),
+        product,
+        qty: 1,
+        notes: notes.trim().slice(0, 300),
+      },
+    ]);
   }
 
   increase(id: string): void {
     this.commit(
-      this._items().map((item) => (item.product.id === id ? { ...item, qty: item.qty + 1 } : item))
+      this._items().map((item) => (item.id === id ? { ...item, qty: item.qty + 1 } : item)),
     );
   }
 
   decrease(id: string): void {
     this.commit(
       this._items()
-        .map((item) => (item.product.id === id ? { ...item, qty: item.qty - 1 } : item))
-        .filter((item) => item.qty > 0)
+        .map((item) => (item.id === id ? { ...item, qty: item.qty - 1 } : item))
+        .filter((item) => item.qty > 0),
     );
   }
 
   remove(id: string): void {
-    this.commit(this._items().filter((item) => item.product.id !== id));
+    this.commit(this._items().filter((item) => item.id !== id));
   }
 
   clear(): void {
@@ -66,9 +70,14 @@ export class CartService {
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.filter(
-        (item) => item && item.product && typeof item.qty === 'number' && item.qty > 0
-      );
+      return parsed
+        .filter((item) => item && item.product && typeof item.qty === 'number' && item.qty > 0)
+        .map((item) => ({
+          id: String(item.id || createId()),
+          product: item.product,
+          qty: Math.max(1, Number(item.qty) || 1),
+          notes: String(item.notes || '').slice(0, 300),
+        }));
     } catch {
       return [];
     }

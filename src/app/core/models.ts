@@ -10,13 +10,7 @@ export interface AuthUser {
 }
 
 export type Category =
-  | 'hamburguesas'
-  | 'perros'
-  | 'salchipapas'
-  | 'papas'
-  | 'alitas'
-  | 'combos'
-  | 'bebidas';
+  'hamburguesas' | 'perros' | 'salchipapas' | 'papas' | 'alitas' | 'combos' | 'bebidas';
 
 export interface Product {
   id: string;
@@ -35,8 +29,10 @@ export interface Product {
 }
 
 export interface CartItem {
+  id: string;
   product: Product;
   qty: number;
+  notes: string;
 }
 
 export interface OrderItem {
@@ -44,6 +40,7 @@ export interface OrderItem {
   name: string;
   price: number;
   qty: number;
+  notes: string;
 }
 
 export interface CustomerOrder {

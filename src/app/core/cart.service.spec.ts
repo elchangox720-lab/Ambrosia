@@ -31,32 +31,37 @@ describe('CartService', () => {
     cart = TestBed.inject(CartService);
   });
 
-  it('agrega productos y calcula cantidad y subtotal', () => {
+  it('agrega productos y conserva cada línea con sus observaciones', () => {
     cart.add(burger);
-    cart.add(burger);
+    cart.add(burger, 'Sin cebolla');
     cart.add(soda);
 
     expect(cart.count()).toBe(3);
+    expect(cart.items().length).toBe(3);
+    expect(cart.items()[0].notes).toBe('');
+    expect(cart.items()[1].notes).toBe('Sin cebolla');
     expect(cart.subtotal()).toBe(burger.price * 2 + soda.price);
   });
 
-  it('aumenta, disminuye y elimina al llegar a cero', () => {
+  it('aumenta, disminuye y elimina por id de línea', () => {
     cart.add(burger);
-    cart.increase(burger.id);
+    const itemId = cart.items()[0].id;
+
+    cart.increase(itemId);
     expect(cart.count()).toBe(2);
 
-    cart.decrease(burger.id);
+    cart.decrease(itemId);
     expect(cart.count()).toBe(1);
 
-    cart.decrease(burger.id);
+    cart.decrease(itemId);
     expect(cart.items().length).toBe(0);
   });
 
-  it('elimina un producto y vacia el carrito', () => {
+  it('elimina una línea y vacía el carrito', () => {
     cart.add(burger);
     cart.add(soda);
 
-    cart.remove(burger.id);
+    cart.remove(cart.items()[0].id);
     expect(cart.items().length).toBe(1);
     expect(cart.items()[0].product.id).toBe(soda.id);
 

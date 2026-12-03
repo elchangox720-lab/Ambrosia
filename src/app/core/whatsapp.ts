@@ -16,13 +16,14 @@ export function buildWhatsAppMessage(order: CustomerOrder, restaurantName: strin
   lines.push(`*Cliente:* ${order.customerName}`);
   if (order.phone) lines.push(`*Teléfono:* ${order.phone}`);
   lines.push(
-    `*Entrega:* ${order.deliveryType === 'domicilio' ? 'Domicilio' : 'Recoger en el establecimiento'}`
+    `*Entrega:* ${order.deliveryType === 'domicilio' ? 'Domicilio' : 'Recoger en el establecimiento'}`,
   );
   if (order.deliveryType === 'domicilio') lines.push(`*Dirección:* ${order.address}`);
   lines.push('');
   lines.push('*Productos:*');
   for (const item of order.items) {
     lines.push(`• ${item.qty} x ${item.name} — ${formatCOP(item.price * item.qty)}`);
+    if (item.notes) lines.push(`   Nota: ${item.notes}`);
   }
   lines.push('');
   lines.push(`*Subtotal:* ${formatCOP(order.subtotal)}`);

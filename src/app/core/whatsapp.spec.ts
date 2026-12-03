@@ -9,8 +9,14 @@ describe('whatsapp', () => {
     deliveryType: 'domicilio',
     notes: 'Sin cebolla',
     items: [
-      { productId: 'clasica-ambrosia', name: 'Clásica Ambrosia', price: 18900, qty: 2 },
-      { productId: 'gaseosa', name: 'Gaseosa', price: 4900, qty: 1 },
+      {
+        productId: 'clasica-ambrosia',
+        name: 'Clásica Ambrosia',
+        price: 18900,
+        qty: 2,
+        notes: 'Sin cebolla',
+      },
+      { productId: 'gaseosa', name: 'Gaseosa', price: 4900, qty: 1, notes: '' },
     ],
     subtotal: 42700,
     deliveryFee: 5000,
@@ -23,6 +29,7 @@ describe('whatsapp', () => {
     expect(message).toContain('NUEVO PEDIDO - AMBROSIA');
     expect(message).toContain('Ana');
     expect(message).toContain('2 x Clásica Ambrosia');
+    expect(message).toContain('Nota: Sin cebolla');
     expect(message).toContain('1 x Gaseosa');
     expect(message).toContain('Calle 1 #2-3');
     expect(message).toContain('Sin cebolla');

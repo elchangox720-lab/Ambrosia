@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { CartService } from '../core/cart.service';
+import { getApiError } from '../core/error.util';
 import { CustomerOrder } from '../core/models';
 import { OrderService } from '../core/order.service';
 import { RESTAURANT } from '../core/restaurant';
 import { ToastService } from '../core/toast.service';
 import { UiService } from '../core/ui.service';
-import { buildWhatsAppLink, buildWhatsAppMessage } from '../core/whatsapp';
 import { CopPipe } from '../shared/cop.pipe';
 
 @Component({
@@ -29,12 +30,22 @@ import { CopPipe } from '../shared/cop.pipe';
           <form class="checkout-form" (ngSubmit)="submit()">
             <label class="field">
               <span>Nombre completo *</span>
-              <input name="name" [(ngModel)]="form.name" placeholder="Tu nombre" autocomplete="name" />
+              <input
+                name="name"
+                [(ngModel)]="form.name"
+                placeholder="Tu nombre"
+                autocomplete="name"
+              />
             </label>
 
             <label class="field">
               <span>Teléfono / WhatsApp</span>
-              <input name="phone" [(ngModel)]="form.phone" placeholder="300 000 0000" autocomplete="tel" />
+              <input
+                name="phone"
+                [(ngModel)]="form.phone"
+                placeholder="300 000 0000"
+                autocomplete="tel"
+              />
             </label>
 
             <div class="field">
@@ -70,41 +81,59 @@ import { CopPipe } from '../shared/cop.pipe';
             }
 
             <label class="field">
-              <span>Observaciones</span>
+              <span>Observaciones generales del pedido</span>
               <textarea
                 name="notes"
                 [(ngModel)]="form.notes"
                 rows="3"
-                placeholder="Sin cebolla, salsa aparte, etc."
+                placeholder="Indicaciones para toda la orden..."
               ></textarea>
             </label>
+            <p class="form-hint">
+              Para indicaciones de un producto específico, agrégalas al personalizar cada producto.
+            </p>
 
             @if (error()) {
               <p class="form-error">{{ error() }}</p>
             }
 
-            <button class="btn btn-primary btn-block" type="submit">
-              Enviar pedido por WhatsApp
+            <button class="btn btn-primary btn-block" type="submit" [disabled]="sending()">
+              @if (sending()) {
+                Enviando pedido...
+              } @else {
+                Enviar pedido por WhatsApp
+              }
             </button>
             <p class="form-hint">
-              Al continuar se abrirá WhatsApp con tu pedido listo. Debes presionar
-              <strong>Enviar</strong> en WhatsApp para confirmarlo.
+              Tu pedido se enviará directamente al WhatsApp del restaurante. No necesitas abrir
+              WhatsApp ni presionar <strong>Enviar</strong>.
             </p>
           </form>
 
           <aside class="checkout-summary">
             <h3>Resumen del pedido</h3>
             <ul>
-              @for (item of cart.items(); track item.product.id) {
+              @for (item of cart.items(); track item.id) {
                 <li>
-                  <span>{{ item.qty }}× {{ item.product.name }}</span>
+                  <span>
+                    {{ item.qty }}× {{ item.product.name }}
+                    @if (item.notes) {
+                      <small class="item-note">{{ item.notes }}</small>
+                    }
+                  </span>
                   <strong>{{ item.product.price * item.qty | cop }}</strong>
                 </li>
               }
             </ul>
-            <div class="row"><span>Subtotal</span><strong>{{ cart.subtotal() | cop }}</strong></div>
-            <div class="row"><span>Domicilio</span><strong>{{ deliveryFee | cop }}</strong></div>
-            <div class="row total"><span>Total</span><strong>{{ total | cop }}</strong></div>
+            <div class="row">
+              <span>Subtotal</span><strong>{{ cart.subtotal() | cop }}</strong>
+            </div>
+            <div class="row">
+              <span>Domicilio</span><strong>{{ deliveryFee | cop }}</strong>
+            </div>
+            <div class="row total">
+              <span>Total</span><strong>{{ total | cop }}</strong>
+            </div>
           </aside>
         </div>
       </div>
@@ -119,6 +148,7 @@ export class CheckoutComponent {
   private readonly toast = inject(ToastService);
 
   readonly error = signal('');
+  readonly sending = signal(false);
 
   form = {
     name: this.auth.user()?.name || '',
@@ -141,6 +171,8 @@ export class CheckoutComponent {
   }
 
   submit(): void {
+    if (this.sending()) return;
+
     this.error.set('');
 
     if (!this.form.name.trim()) {
@@ -167,26 +199,32 @@ export class CheckoutComponent {
         name: item.product.name,
         price: item.product.price,
         qty: item.qty,
+        notes: item.notes,
       })),
       subtotal: this.cart.subtotal(),
       deliveryFee: this.deliveryFee,
       total: this.total,
     };
 
-    const message = buildWhatsAppMessage(order, RESTAURANT.name);
-    const link = buildWhatsAppLink(RESTAURANT.whatsappNumber, message);
+    this.sending.set(true);
 
-    this.orders.create({ ...order, whatsappMessage: message }).subscribe({
-      error: () => undefined,
-    });
+    this.orders
+      .create(order)
+      .pipe(finalize(() => this.sending.set(false)))
+      .subscribe({
+        next: (response) => {
+          if (!response.whatsappSent) {
+            this.error.set('No se pudo confirmar el envío a WhatsApp. Intenta de nuevo.');
+            return;
+          }
 
-    this.cart.clear();
-    this.ui.closeCheckout();
-    this.toast.show('Pedido generado. Presiona "Enviar" en WhatsApp para confirmarlo.', 'info');
-
-    const win = window.open(link, '_blank', 'noopener');
-    if (!win) {
-      window.location.href = link;
-    }
+          this.cart.clear();
+          this.ui.closeCheckout();
+          this.toast.show('Pedido enviado a WhatsApp. El restaurante lo recibió.', 'success');
+        },
+        error: (error) => {
+          this.error.set(getApiError(error));
+        },
+      });
   }
 }

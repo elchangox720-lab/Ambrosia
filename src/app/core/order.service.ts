@@ -10,6 +10,8 @@ interface OrderResponse {
   subtotal: number;
   deliveryFee: number;
   total: number;
+  whatsappSent: boolean;
+  whatsappMessageId?: string;
 }
 
 @Injectable({ providedIn: 'root' })
