@@ -10,6 +10,7 @@ import { OrderService } from '../core/order.service';
 import { RESTAURANT } from '../core/restaurant';
 import { ToastService } from '../core/toast.service';
 import { UiService } from '../core/ui.service';
+import { buildWhatsAppLink, buildWhatsAppMessage } from '../core/whatsapp';
 import { CopPipe } from '../shared/cop.pipe';
 
 @Component({
@@ -127,8 +128,8 @@ import { CopPipe } from '../shared/cop.pipe';
               }
             </button>
             <p class="form-hint">
-              Tu pedido se enviará directamente al WhatsApp del restaurante. No necesitas abrir
-              WhatsApp ni presionar <strong>Enviar</strong>.
+              Guardaremos tu pedido y generaremos tu recibo digital. Si el envío automático no está
+              disponible, te mostraremos un botón para enviarlo por WhatsApp.
             </p>
           </form>
 
@@ -241,17 +242,38 @@ export class CheckoutComponent {
       .pipe(finalize(() => this.sending.set(false)))
       .subscribe({
         next: (response) => {
-          if (!response.whatsappSent) {
-            this.error.set('No se pudo confirmar el envío a WhatsApp. Intenta de nuevo.');
+          const receiptToken = response.receipt?.accessToken;
+
+          if (!response.whatsappSent && !receiptToken) {
+            this.error.set('No se pudo guardar el pedido. Intenta de nuevo.');
             return;
           }
 
           this.cart.clear();
           this.ui.closeCheckout();
 
-          if (response.receipt?.accessToken) {
+          if (!response.whatsappSent) {
+            const message =
+              response.whatsappMessage || buildWhatsAppMessage(order, RESTAURANT.name);
+            const link = buildWhatsAppLink(RESTAURANT.whatsappNumber, message);
+
+            if (receiptToken) {
+              this.toast.show('Pedido guardado. Abre WhatsApp para enviarlo.', 'info');
+              this.router.navigate(['/recibo', receiptToken], {
+                state: { whatsappUrl: link },
+              });
+              return;
+            }
+
+            this.toast.show('Pedido guardado. Abre WhatsApp para enviarlo.', 'info');
+            const win = window.open(link, '_blank', 'noopener');
+            if (!win) window.location.href = link;
+            return;
+          }
+
+          if (receiptToken) {
             this.toast.show('Pedido enviado. Tu recibo digital está listo.', 'success');
-            this.router.navigate(['/recibo', response.receipt.accessToken]);
+            this.router.navigate(['/recibo', receiptToken]);
             return;
           }
 

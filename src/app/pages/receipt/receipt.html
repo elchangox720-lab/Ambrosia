@@ -98,6 +98,18 @@
         <a class="btn btn-primary" routerLink="/">Volver a la tienda</a>
       </section>
     } @else if (receipt(); as data) {
+      @if (whatsappUrl()) {
+        <section class="receipt-redirect" aria-label="Enviar pedido por WhatsApp">
+          <div>
+            <strong>Tu pedido está guardado.</strong>
+            <span>Para que el restaurante lo reciba, envíalo por WhatsApp.</span>
+          </div>
+          <a class="receipt-redirect-button" [href]="whatsappUrl()" target="_blank" rel="noopener">
+            Enviar por WhatsApp
+          </a>
+        </section>
+      }
+
       @if (notice()) {
         <div class="receipt-toast" role="status" aria-live="polite">{{ notice() }}</div>
       }

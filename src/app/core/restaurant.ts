@@ -1,8 +1,8 @@
 export const RESTAURANT = {
   name: 'Ambrosia',
   tagline: 'Sabor que te enamora',
-  whatsappNumber: '573187626046',
-  phoneDisplay: '+57 318 762 6046',
+  whatsappNumber: '573222326038',
+  phoneDisplay: '+57 322 232 6038',
   email: 'hola@ambrosia.com',
   address: 'Calle 123 #45-67, Bogotá, Colombia',
   city: 'Bogotá, Colombia',
@@ -17,7 +17,6 @@ export const RESTAURANT = {
     facebook: 'https://facebook.com/ambrosia',
     tiktok: 'https://tiktok.com/@ambrosia',
   },
-  mapEmbed:
-    'https://www.google.com/maps?q=Parque%2093%2C%20Bogot%C3%A1%2C%20Colombia&output=embed',
+  mapEmbed: 'https://www.google.com/maps?q=Parque%2093%2C%20Bogot%C3%A1%2C%20Colombia&output=embed',
   mapLink: 'https://www.google.com/maps/search/?api=1&query=Parque+93+Bogota',
 };

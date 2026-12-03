@@ -12,6 +12,8 @@ interface OrderResponse {
   total: number;
   whatsappSent: boolean;
   whatsappMessageId?: string;
+  whatsappMode?: 'template' | 'text' | 'redirect';
+  whatsappMessage?: string;
   receipt?: Receipt;
 }
 

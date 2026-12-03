@@ -22,6 +22,7 @@ export class ReceiptPage implements OnInit {
   protected readonly error = signal('');
   protected readonly qrCode = signal('');
   protected readonly notice = signal('');
+  protected readonly whatsappUrl = signal('');
   protected readonly downloading = signal(false);
 
   private noticeTimer?: ReturnType<typeof setTimeout>;
@@ -33,6 +34,11 @@ export class ReceiptPage implements OnInit {
       this.error.set('No encontramos el recibo solicitado.');
       this.loading.set(false);
       return;
+    }
+
+    const state = window.history.state as { whatsappUrl?: string } | null;
+    if (state?.whatsappUrl) {
+      this.whatsappUrl.set(state.whatsappUrl);
     }
 
     this.receipts.getByToken(token).subscribe({
