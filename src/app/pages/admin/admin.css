@@ -384,6 +384,134 @@ select.field-input {
   accent-color: var(--orange);
 }
 
+.customizer {
+  margin-bottom: 1rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.customizer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-bottom: 0.75rem;
+}
+
+.customizer-head .field-label {
+  margin-bottom: 0.2rem;
+}
+
+.customizer-head p {
+  max-width: 460px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.customizer-empty {
+  padding: 1rem;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.customizer-group {
+  margin-top: 0.65rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #151515;
+}
+
+.customizer-group-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.customizer-group-head div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.customizer-group-head strong {
+  font-size: 0.8rem;
+}
+
+.customizer-group-head span {
+  color: var(--muted);
+  font-size: 0.66rem;
+}
+.customizer-group-settings {
+  align-items: end;
+}
+
+.customizer-group-settings .check {
+  align-self: end;
+  margin-bottom: 1rem;
+}
+
+.customizer-single-hint {
+  margin: 0 0 1rem;
+  align-self: end;
+}
+
+.customizer-options {
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+}
+
+.customizer-options-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+  color: #dedede;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.customizer-option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px auto 32px;
+  gap: 0.5rem;
+  align-items: end;
+  margin-top: 0.5rem;
+  padding: 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.customizer-option-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.64rem;
+}
+
+.customizer-option-field .field-input {
+  min-height: 38px;
+}
+
+.customizer-available {
+  min-height: 38px;
+  margin: 0;
+}
+
 .image-picker {
   padding: 0.8rem;
   border: 1px dashed var(--line);
@@ -899,6 +1027,19 @@ select.field-input {
   .field-row {
     grid-template-columns: 1fr;
     gap: 0;
+  }
+
+  .customizer-option-row {
+    grid-template-columns: 1fr;
+  }
+
+  .customizer-option-row .icon-btn {
+    justify-self: end;
+  }
+
+  .customizer-available,
+  .customizer-group-settings .check {
+    margin-bottom: 0;
   }
 
   .product-item {

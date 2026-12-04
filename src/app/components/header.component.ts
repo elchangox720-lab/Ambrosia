@@ -35,6 +35,19 @@ import { UiService } from '../core/ui.service';
 
         <div class="header-actions">
           <a
+            class="account-btn admin-login-btn"
+            [routerLink]="adminLink()"
+            [attr.aria-label]="adminAria()"
+            (click)="close()"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="10" width="16" height="11" rx="2" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            </svg>
+            <span class="account-label">{{ adminLabel() }}</span>
+          </a>
+
+          <a
             class="account-btn"
             [routerLink]="accountLink()"
             [attr.aria-label]="accountAria()"
@@ -79,6 +92,18 @@ export class HeaderComponent {
   readonly restaurant = RESTAURANT;
   readonly menuOpen = signal(false);
   readonly scrolled = signal(false);
+
+  adminLink(): string {
+    return this.auth.isAdmin() ? '/admin' : '/admin/login';
+  }
+
+  adminLabel(): string {
+    return this.auth.isAdmin() ? 'Panel' : 'Admin';
+  }
+
+  adminAria(): string {
+    return this.auth.isAdmin() ? 'Abrir panel de administración' : 'Iniciar sesión como administrador';
+  }
 
   accountLink(): string {
     if (!this.auth.isAuthenticated()) {

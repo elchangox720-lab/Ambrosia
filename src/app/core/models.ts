@@ -12,6 +12,32 @@ export interface AuthUser {
 export type Category =
   'hamburguesas' | 'perros' | 'salchipapas' | 'papas' | 'alitas' | 'combos' | 'bebidas';
 
+export type CustomizationType = 'single' | 'multiple';
+
+export interface ProductCustomizationOption {
+  id: string;
+  name: string;
+  price: number;
+  available: boolean;
+}
+
+export interface ProductCustomizationGroup {
+  id: string;
+  name: string;
+  type: CustomizationType;
+  required: boolean;
+  maxSelections: number;
+  options: ProductCustomizationOption[];
+}
+
+export interface ItemCustomization {
+  groupId: string;
+  groupName: string;
+  optionId: string;
+  name: string;
+  price: number;
+}
+
 export interface Product {
   id: string;
   slug?: string;
@@ -26,6 +52,7 @@ export interface Product {
   offer?: boolean;
   promoTag?: string;
   rating: number;
+  customizationGroups?: ProductCustomizationGroup[];
 }
 
 export interface CartItem {
@@ -33,6 +60,8 @@ export interface CartItem {
   product: Product;
   qty: number;
   notes: string;
+  customizations: ItemCustomization[];
+  unitPrice: number;
 }
 
 export interface OrderItem {
@@ -42,6 +71,7 @@ export interface OrderItem {
   price: number;
   qty: number;
   notes: string;
+  customizations?: ItemCustomization[];
 }
 
 export type PaymentMethod = 'Efectivo' | 'Nequi' | 'Daviplata' | 'Transferencia' | 'Tarjeta';
@@ -69,6 +99,7 @@ export interface ReceiptItem {
   unitPrice: number;
   subtotal: number;
   notes: string;
+  customizations?: ItemCustomization[];
 }
 
 export interface Receipt {

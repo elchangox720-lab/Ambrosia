@@ -140,11 +140,19 @@ import { CopPipe } from '../shared/cop.pipe';
                 <li>
                   <span>
                     {{ item.qty }}× {{ item.product.name }}
+                    @for (customization of item.customizations; track $index) {
+                      <small class="item-note">
+                        {{ customization.groupName }}: {{ customization.name }}
+                        @if (customization.price > 0) {
+                          (+ {{ customization.price | cop }})
+                        }
+                      </small>
+                    }
                     @if (item.notes) {
                       <small class="item-note">{{ item.notes }}</small>
                     }
                   </span>
-                  <strong>{{ item.product.price * item.qty | cop }}</strong>
+                  <strong>{{ item.unitPrice * item.qty | cop }}</strong>
                 </li>
               }
             </ul>
@@ -225,9 +233,10 @@ export class CheckoutComponent {
         productId: item.product.id,
         name: item.product.name,
         description: item.product.description,
-        price: item.product.price,
+        price: item.unitPrice,
         qty: item.qty,
         notes: item.notes,
+        customizations: item.customizations,
       })),
       subtotal: this.cart.subtotal(),
       deliveryFee: this.deliveryFee,

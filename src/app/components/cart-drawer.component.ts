@@ -44,7 +44,19 @@ import { CopPipe } from '../shared/cop.pipe';
                 />
                 <div class="cart-item-info">
                   <strong>{{ item.product.name }}</strong>
-                  <span class="cart-item-price">{{ item.product.price | cop }}</span>
+                  <span class="cart-item-price">{{ item.unitPrice | cop }} c/u</span>
+                  @if (item.customizations.length) {
+                    <ul class="cart-item-customizations">
+                      @for (customization of item.customizations; track $index) {
+                        <li>
+                          {{ customization.groupName }}: {{ customization.name }}
+                          @if (customization.price > 0) {
+                            <b>+ {{ customization.price | cop }}</b>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
                   @if (item.notes) {
                     <span class="cart-item-notes">{{ item.notes }}</span>
                   }
@@ -59,7 +71,7 @@ import { CopPipe } from '../shared/cop.pipe';
                   </div>
                 </div>
                 <div class="cart-item-end">
-                  <strong>{{ item.product.price * item.qty | cop }}</strong>
+                  <strong>{{ item.unitPrice * item.qty | cop }}</strong>
                   <button
                     class="remove-btn"
                     type="button"

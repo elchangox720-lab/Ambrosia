@@ -15,9 +15,25 @@ describe('whatsapp', () => {
         productId: 'clasica-ambrosia',
         name: 'Clásica Ambrosia',
         description: 'Hamburguesa de prueba',
-        price: 18900,
+        price: 20900,
         qty: 2,
         notes: 'Sin cebolla',
+        customizations: [
+          {
+            groupId: 'ingredientes',
+            groupName: 'Ingredientes',
+            optionId: 'sin-cebolla',
+            name: 'Sin cebolla',
+            price: 0,
+          },
+          {
+            groupId: 'adicionales',
+            groupName: 'Adicionales',
+            optionId: 'queso-extra',
+            name: 'Queso extra',
+            price: 2000,
+          },
+        ],
       },
       {
         productId: 'gaseosa',
@@ -28,9 +44,9 @@ describe('whatsapp', () => {
         notes: '',
       },
     ],
-    subtotal: 42700,
+    subtotal: 46700,
     deliveryFee: 5000,
-    total: 47700,
+    total: 51700,
   };
 
   it('genera un mensaje con productos, totales y datos del cliente', () => {
@@ -39,6 +55,8 @@ describe('whatsapp', () => {
     expect(message).toContain('NUEVO PEDIDO - AMBROSIA');
     expect(message).toContain('Ana');
     expect(message).toContain('2 x Clásica Ambrosia');
+    expect(message).toContain('Ingredientes: Sin cebolla');
+    expect(message).toContain('Adicionales: Queso extra');
     expect(message).toContain('Nota: Sin cebolla');
     expect(message).toContain('1 x Gaseosa');
     expect(message).toContain('Calle 1 #2-3');

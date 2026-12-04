@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { Category, Product } from './models';
+import { Category, Product, ProductCustomizationGroup } from './models';
 
 export interface ProductPayload {
   name: string;
@@ -16,6 +16,7 @@ export interface ProductPayload {
   offer?: boolean;
   promoTag?: string;
   rating?: number;
+  customizationGroups?: ProductCustomizationGroup[];
 }
 
 interface ApiProduct extends Omit<Product, 'id'> {

@@ -313,6 +313,16 @@ section {
   box-shadow: var(--glow);
 }
 
+.admin-login-btn {
+  border-color: rgba(255, 106, 0, 0.38);
+  color: #ffb27a;
+}
+
+.admin-login-btn:hover {
+  border-color: var(--orange);
+  color: #ffd18f;
+}
+
 .account-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1351,6 +1361,24 @@ section {
   max-width: 220px;
 }
 
+.cart-item-customizations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  margin: 0;
+  padding: 0;
+  color: #b9b9b9;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  list-style: none;
+}
+
+.cart-item-customizations b {
+  color: var(--yellow);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .item-note {
   display: block;
   color: #f5b34a;
@@ -1540,6 +1568,99 @@ section {
 .product-modal-summary span {
   color: var(--yellow);
   font-weight: 700;
+}
+
+.customize-group {
+  margin: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #171717;
+}
+
+.customize-group legend {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0.2rem;
+  color: #fff;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.customize-group legend b {
+  color: var(--orange);
+}
+
+.customize-group legend small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.customize-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.customize-option {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #1d1d1d;
+  color: #ddd;
+  font: inherit;
+  font-size: 0.76rem;
+  text-align: left;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.customize-option:hover {
+  border-color: rgba(255, 106, 0, 0.45);
+}
+
+.customize-option.is-selected {
+  border-color: var(--orange);
+  background: rgba(255, 106, 0, 0.14);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 106, 0, 0.2);
+}
+
+.customize-option-label {
+  line-height: 1.3;
+}
+
+.customize-option-price {
+  color: var(--yellow);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.customize-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 0.85rem;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.customize-total strong {
+  color: var(--yellow);
+  font-family: var(--font-head);
+  font-size: 1.1rem;
 }
 
 .modal-head {

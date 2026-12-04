@@ -249,6 +249,168 @@
             </label>
           </div>
 
+          <section class="customizer">
+            <div class="customizer-head">
+              <div>
+                <span class="field-label">Personalización por producto</span>
+                <p>
+                  Ingredientes que se pueden quitar, adicionales con precio y bebidas disponibles.
+                  Solo se mostrarán las opciones que configures aquí.
+                </p>
+              </div>
+              <button
+                class="admin-btn admin-btn--soft admin-btn--sm"
+                type="button"
+                (click)="addCustomizationGroup()"
+              >
+                + Grupo
+              </button>
+            </div>
+
+            @if (customizationGroups().length === 0) {
+              <div class="customizer-empty">
+                Este producto aún no tiene opciones. Agrega un grupo para permitir
+                personalización.
+              </div>
+            }
+
+            @for (group of customizationGroups(); track group.id; let gi = $index) {
+              <article class="customizer-group">
+                <header class="customizer-group-head">
+                  <div>
+                    <strong>{{ group.name || 'Grupo ' + (gi + 1) }}</strong>
+                    <span>{{ customizeOptionLabel(group) }}</span>
+                  </div>
+                  <button
+                    class="admin-btn admin-btn--ghost admin-btn--sm"
+                    type="button"
+                    (click)="removeCustomizationGroup(gi)"
+                  >
+                    Eliminar grupo
+                  </button>
+                </header>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field-label">Nombre del grupo</label>
+                    <input
+                      class="field-input"
+                      type="text"
+                      maxlength="80"
+                      placeholder="Ej. Ingredientes, Adicionales, Bebida"
+                      [(ngModel)]="group.name"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+
+                  <div class="field">
+                    <label class="field-label">Tipo de selección</label>
+                    <select
+                      class="field-input"
+                      [ngModel]="group.type"
+                      (ngModelChange)="setGroupType(gi, $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                    >
+                      <option value="multiple">Selección múltiple</option>
+                      <option value="single">Selección única</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field-row customizer-group-settings">
+                  @if (group.type === 'multiple') {
+                    <label class="check">
+                      <input
+                        type="checkbox"
+                        [(ngModel)]="group.required"
+                        [ngModelOptions]="{ standalone: true }"
+                      />
+                      <span>Obligatorio elegir al menos una opción</span>
+                    </label>
+
+                    <div class="field">
+                      <label class="field-label">Máximo de selecciones (0 = sin límite)</label>
+                      <input
+                        class="field-input"
+                        type="number"
+                        min="0"
+                        max="30"
+                        [(ngModel)]="group.maxSelections"
+                        [ngModelOptions]="{ standalone: true }"
+                      />
+                    </div>
+                  } @else {
+                    <p class="form-hint customizer-single-hint">
+                      El cliente debe elegir exactamente una opción de este grupo.
+                    </p>
+                  }
+                </div>
+
+                <div class="customizer-options">
+                  <div class="customizer-options-head">
+                    <span>Opciones</span>
+                    <button
+                      class="admin-btn admin-btn--soft admin-btn--sm"
+                      type="button"
+                      (click)="addCustomizationOption(gi)"
+                    >
+                      + Opción
+                    </button>
+                  </div>
+
+                  @for (option of group.options; track option.id; let oi = $index) {
+                    <div class="customizer-option-row">
+                      <label class="customizer-option-field">
+                        <span>Nombre</span>
+                        <input
+                          class="field-input"
+                          type="text"
+                          maxlength="80"
+                          placeholder="Ej. Sin cebolla, Queso extra, Coca-Cola"
+                          [(ngModel)]="option.name"
+                          [ngModelOptions]="{ standalone: true }"
+                        />
+                      </label>
+
+                      <label class="customizer-option-field customizer-option-price">
+                        <span>Precio adicional</span>
+                        <input
+                          class="field-input"
+                          type="number"
+                          min="0"
+                          step="100"
+                          [(ngModel)]="option.price"
+                          [ngModelOptions]="{ standalone: true }"
+                        />
+                      </label>
+
+                      <label class="check customizer-available">
+                        <input
+                          type="checkbox"
+                          [(ngModel)]="option.available"
+                          [ngModelOptions]="{ standalone: true }"
+                        />
+                        <span>Disponible</span>
+                      </label>
+
+                      <button
+                        class="icon-btn icon-btn--danger"
+                        type="button"
+                        (click)="removeCustomizationOption(gi, oi)"
+                        aria-label="Eliminar opción"
+                        title="Eliminar opción"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  } @empty {
+                    <p class="form-hint">Agrega al menos una opción para guardar este grupo.</p>
+                  }
+                </div>
+              </article>
+            }
+          </section>
+
           <div class="field">
             <span class="field-label">Imagen</span>
 
@@ -372,6 +534,9 @@
                     }
                     @if (product.offer) {
                       <span class="tag tag--offer">Oferta</span>
+                    }
+                    @if (product.customizationGroups?.length) {
+                      <span class="tag">Personalizable</span>
                     }
                     @if (editingId() === product.id) {
                       <span class="tag">Editando</span>

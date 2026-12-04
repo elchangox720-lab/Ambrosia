@@ -7,11 +7,17 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { CATEGORIES } from '../../core/catalog';
 import { getApiError } from '../../core/error.util';
-import { Category, Product } from '../../core/models';
+import {
+  Category,
+  CustomizationType,
+  Product,
+  ProductCustomizationGroup,
+  ProductCustomizationOption,
+} from '../../core/models';
 import { ProductPayload, ProductService } from '../../core/product.service';
 import { CopPipe } from '../../shared/cop.pipe';
 
@@ -36,7 +42,7 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 @Component({
   selector: 'app-admin',
-  imports: [ReactiveFormsModule, CopPipe],
+  imports: [ReactiveFormsModule, FormsModule, CopPipe],
   templateUrl: './admin.html',
   styleUrl: './admin.css',
 })
@@ -62,6 +68,10 @@ export class Admin implements OnInit {
   protected readonly deleteLoading = signal(false);
   protected readonly isEditing = computed(() => Boolean(this.editingId()));
   protected readonly productCount = computed(() => this.products().length);
+  protected readonly customizationGroups = signal<ProductCustomizationGroup[]>([]);
+  protected readonly customizationCount = computed(() =>
+    this.customizationGroups().reduce((sum, group) => sum + group.options.length, 0),
+  );
 
   protected readonly form = this.fb.group({
     name: this.fb.nonNullable.control('', [
@@ -181,6 +191,12 @@ export class Admin implements OnInit {
       featured: Boolean(product.featured),
       offer: Boolean(product.offer),
     });
+    this.customizationGroups.set(
+      (product.customizationGroups ?? []).map((group) => ({
+        ...group,
+        options: (group.options ?? []).map((option) => ({ ...option })),
+      })),
+    );
     this.imagePreview.set(product.image);
     this.imageName.set('');
     this.imageError.set('');
@@ -204,6 +220,7 @@ export class Admin implements OnInit {
       featured: false,
       offer: false,
     });
+    this.customizationGroups.set([]);
     this.imagePreview.set('');
     this.imageName.set('');
     this.imageError.set('');
@@ -235,6 +252,7 @@ export class Admin implements OnInit {
       featured: Boolean(value.featured),
       offer: Boolean(value.offer),
       rating: Number(value.rating),
+      customizationGroups: this.buildCustomizationGroups(),
     };
 
     if (!id || this.selectedFile()) {
@@ -294,6 +312,77 @@ export class Admin implements OnInit {
         this.showNotice('error', getApiError(error));
       },
     });
+  }
+
+  protected addCustomizationGroup() {
+    const group: ProductCustomizationGroup = {
+      id: this.createCustomizationId('grupo'),
+      name: '',
+      type: 'multiple',
+      required: false,
+      maxSelections: 0,
+      options: [],
+    };
+
+    this.customizationGroups.set([...this.customizationGroups(), group]);
+  }
+
+  protected removeCustomizationGroup(index: number) {
+    this.customizationGroups.set(
+      this.customizationGroups().filter((_, groupIndex) => groupIndex !== index),
+    );
+  }
+
+  protected addCustomizationOption(groupIndex: number) {
+    const groups = this.customizationGroups().map((group, index) => {
+      if (index !== groupIndex) return group;
+
+      const option: ProductCustomizationOption = {
+        id: this.createCustomizationId('opcion'),
+        name: '',
+        price: 0,
+        available: true,
+      };
+
+      return { ...group, options: [...group.options, option] };
+    });
+
+    this.customizationGroups.set(groups);
+  }
+
+  protected removeCustomizationOption(groupIndex: number, optionIndex: number) {
+    const groups = this.customizationGroups().map((group, index) => {
+      if (index !== groupIndex) return group;
+
+      return {
+        ...group,
+        options: group.options.filter((_, currentIndex) => currentIndex !== optionIndex),
+      };
+    });
+
+    this.customizationGroups.set(groups);
+  }
+
+  protected setGroupType(groupIndex: number, type: CustomizationType) {
+    const groups = this.customizationGroups().map((group, index) => {
+      if (index !== groupIndex) return group;
+
+      return {
+        ...group,
+        type,
+        maxSelections: type === 'single' ? 1 : group.maxSelections,
+        required: type === 'single' ? true : group.required,
+      };
+    });
+
+    this.customizationGroups.set(groups);
+  }
+
+  protected customizeOptionLabel(group: ProductCustomizationGroup): string {
+    if (group.type === 'single') return 'El cliente elige 1 opción';
+    return group.maxSelections > 0
+      ? `El cliente elige hasta ${group.maxSelections} opción(es)`
+      : 'El cliente puede elegir varias opciones';
   }
 
   protected fieldError(control: FieldName) {
@@ -356,6 +445,72 @@ export class Admin implements OnInit {
     }
 
     this.noticeTimer = setTimeout(() => this.notice.set(null), 4500);
+  }
+
+  private buildCustomizationGroups(): ProductCustomizationGroup[] {
+    const groups: ProductCustomizationGroup[] = [];
+    const groupIds = new Set<string>();
+
+    for (const group of this.customizationGroups()) {
+      const name = group.name.trim().slice(0, 80);
+      if (!name) continue;
+
+      const optionIds = new Set<string>();
+      const options = group.options
+        .map((option) => {
+          const optionName = option.name.trim().slice(0, 80);
+          if (!optionName) return null;
+
+          return {
+            id: this.uniqueCustomizationId(option.id, 'opcion', optionIds),
+            name: optionName,
+            price: Math.max(0, Math.round(Number(option.price) || 0)),
+            available: option.available !== false,
+          };
+        })
+        .filter((option): option is ProductCustomizationOption => Boolean(option));
+
+      if (options.length === 0) continue;
+
+      const type: CustomizationType = group.type === 'single' ? 'single' : 'multiple';
+      let maxSelections =
+        type === 'single' ? 1 : Math.max(0, Math.floor(Number(group.maxSelections) || 0));
+      if (maxSelections > 30) maxSelections = 30;
+
+      groups.push({
+        id: this.uniqueCustomizationId(group.id, 'grupo', groupIds),
+        name,
+        type,
+        required: type === 'single' ? true : Boolean(group.required),
+        maxSelections,
+        options,
+      });
+    }
+
+    return groups;
+  }
+
+  private uniqueCustomizationId(value: string, fallback: string, used: Set<string>) {
+    const base = String(value || '').trim().slice(0, 80) || fallback;
+    let id = base;
+    let suffix = 2;
+
+    while (used.has(id)) {
+      id = `${base}-${suffix}`;
+      suffix += 1;
+    }
+
+    used.add(id);
+    return id;
+  }
+
+  private createCustomizationId(prefix: string) {
+    const random =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().slice(0, 8)
+        : Math.random().toString(36).slice(2, 10);
+
+    return `${prefix}-${random}`;
   }
 
   private resetFileInput() {
