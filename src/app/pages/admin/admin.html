@@ -18,7 +18,15 @@
           </span>
         </div>
         <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="logout()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
             <path d="M10 17l5-5-5-5" />
             <path d="M15 12H3" />
             <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
@@ -39,11 +47,27 @@
       >
         <span class="notice__icon">
           @if (noticeMessage.type === 'success') {
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <path d="M20 6 9 17l-5-5" />
             </svg>
           } @else {
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v6" />
               <path d="M12 16.5v.01" />
@@ -51,8 +75,21 @@
           }
         </span>
         <span>{{ noticeMessage.text }}</span>
-        <button class="notice__close" type="button" (click)="notice.set(null)" aria-label="Cerrar mensaje">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button
+          class="notice__close"
+          type="button"
+          (click)="notice.set(null)"
+          aria-label="Cerrar mensaje"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
             <path d="M18 6 6 18" />
             <path d="m6 6 12 12" />
           </svg>
@@ -80,11 +117,19 @@
           <div>
             <h2>{{ isEditing() ? 'Editar producto' : 'Nuevo producto' }}</h2>
             <p>
-              {{ isEditing() ? 'Actualiza la información y guarda los cambios.' : 'Completa los datos para agregarlo al menú.' }}
+              {{
+                isEditing()
+                  ? 'Actualiza la información y guarda los cambios.'
+                  : 'Completa los datos para agregarlo al menú.'
+              }}
             </p>
           </div>
           @if (isEditing()) {
-            <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="cancelEdit()">
+            <button
+              class="admin-btn admin-btn--ghost admin-btn--sm"
+              type="button"
+              (click)="cancelEdit()"
+            >
               Cancelar
             </button>
           }
@@ -249,6 +294,42 @@
             </label>
           </div>
 
+          <section class="product-attributes">
+            <div>
+              <span class="field-label">Alérgenos</span>
+              <p class="form-hint">Marca los alérgenos presentes en el producto.</p>
+              <div class="attribute-grid">
+                @for (item of allergens; track item.id) {
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedAllergens().includes(item.id)"
+                      (change)="toggleAllergen(item.id)"
+                    />
+                    <span>{{ item.label }}</span>
+                  </label>
+                }
+              </div>
+            </div>
+
+            <div>
+              <span class="field-label">Dietas y características</span>
+              <p class="form-hint">Información útil para tus clientes.</p>
+              <div class="attribute-grid">
+                @for (item of dietary; track item.id) {
+                  <label class="check">
+                    <input
+                      type="checkbox"
+                      [checked]="selectedDietary().includes(item.id)"
+                      (change)="toggleDietary(item.id)"
+                    />
+                    <span>{{ item.label }}</span>
+                  </label>
+                }
+              </div>
+            </div>
+          </section>
+
           <section class="customizer">
             <div class="customizer-head">
               <div>
@@ -269,8 +350,7 @@
 
             @if (customizationGroups().length === 0) {
               <div class="customizer-empty">
-                Este producto aún no tiene opciones. Agrega un grupo para permitir
-                personalización.
+                Este producto aún no tiene opciones. Agrega un grupo para permitir personalización.
               </div>
             }
 
@@ -422,7 +502,15 @@
               } @else {
                 <div class="image-placeholder">
                   <span class="image-placeholder__icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
                       <rect x="3" y="4" width="18" height="16" rx="2" />
                       <circle cx="8.5" cy="9" r="1.5" />
                       <path d="m21 15-5-5L5 20" />
@@ -442,8 +530,20 @@
               />
 
               <div class="image-actions">
-                <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="imageInput.click()">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <button
+                  class="admin-btn admin-btn--soft admin-btn--sm"
+                  type="button"
+                  (click)="imageInput.click()"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
                     <path d="M12 16V4" />
                     <path d="m7 9 5-5 5 5" />
                     <path d="M4 20h16" />
@@ -451,7 +551,11 @@
                   {{ imagePreview() ? 'Reemplazar imagen' : 'Seleccionar imagen' }}
                 </button>
                 @if (selectedFile()) {
-                  <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="clearImage()">
+                  <button
+                    class="admin-btn admin-btn--ghost admin-btn--sm"
+                    type="button"
+                    (click)="clearImage()"
+                  >
                     Quitar
                   </button>
                 }
@@ -487,10 +591,26 @@
         <div class="card-head">
           <div>
             <h2>Productos registrados</h2>
-            <p>{{ productCount() }} {{ productCount() === 1 ? 'producto en el catálogo' : 'productos en el catálogo' }}</p>
+            <p>
+              {{ productCount() }}
+              {{ productCount() === 1 ? 'producto en el catálogo' : 'productos en el catálogo' }}
+            </p>
           </div>
-          <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="loadProducts()" [disabled]="loading()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <button
+            class="admin-btn admin-btn--ghost admin-btn--sm"
+            type="button"
+            (click)="loadProducts()"
+            [disabled]="loading()"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
               <path d="M20 12a8 8 0 1 1-2.3-5.7" />
               <path d="M20 4v5h-5" />
             </svg>
@@ -506,7 +626,15 @@
         } @else if (products().length === 0) {
           <div class="empty-state">
             <span class="empty-state__icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
                 <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" />
                 <path d="m4 7.5 8 4.5 8-4.5" />
                 <path d="M12 12v9" />
@@ -514,7 +642,11 @@
             </span>
             <h3>Tu catálogo está vacío</h3>
             <p>Agrega tu primer producto usando el formulario.</p>
-            <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="focusForm()">
+            <button
+              class="admin-btn admin-btn--soft admin-btn--sm"
+              type="button"
+              (click)="focusForm()"
+            >
               Crear el primero
             </button>
           </div>
@@ -560,7 +692,15 @@
                     [attr.aria-label]="'Editar ' + product.name"
                     title="Editar"
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
                       <path d="M12 20h9" />
                       <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
                     </svg>
@@ -572,7 +712,15 @@
                     [attr.aria-label]="'Eliminar ' + product.name"
                     title="Eliminar"
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
                       <path d="M3 6h18" />
                       <path d="M8 6V4h8v2" />
                       <path d="M19 6l-1 14H6L5 6" />
@@ -599,7 +747,15 @@
         (click)="$event.stopPropagation()"
       >
         <span class="modal-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
             <path d="M3 6h18" />
             <path d="M8 6V4h8v2" />
             <path d="M19 6l-1 14H6L5 6" />
@@ -609,14 +765,24 @@
         </span>
         <h2 id="delete-title">Eliminar producto</h2>
         <p>
-          ¿Seguro que quieres eliminar <strong>{{ productToDelete.name }}</strong>?
-          Esta acción no se puede deshacer.
+          ¿Seguro que quieres eliminar <strong>{{ productToDelete.name }}</strong>? Esta acción no
+          se puede deshacer.
         </p>
         <div class="modal-actions">
-          <button class="admin-btn admin-btn--ghost" type="button" (click)="cancelDelete()" [disabled]="deleteLoading()">
+          <button
+            class="admin-btn admin-btn--ghost"
+            type="button"
+            (click)="cancelDelete()"
+            [disabled]="deleteLoading()"
+          >
             Cancelar
           </button>
-          <button class="admin-btn admin-btn--danger" type="button" (click)="deleteConfirmed()" [disabled]="deleteLoading()">
+          <button
+            class="admin-btn admin-btn--danger"
+            type="button"
+            (click)="deleteConfirmed()"
+            [disabled]="deleteLoading()"
+          >
             @if (deleteLoading()) {
               <span class="admin-spinner"></span>
               Eliminando...

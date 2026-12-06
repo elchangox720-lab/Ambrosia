@@ -8,6 +8,7 @@ import {
   ProductCustomizationGroup,
   ProductCustomizationOption,
 } from '../core/models';
+import { ALLERGENS, DIETARY, attributeLabel } from '../core/product-attributes';
 import { ToastService } from '../core/toast.service';
 import { CopPipe } from '../shared/cop.pipe';
 
@@ -21,6 +22,7 @@ import { CopPipe } from '../shared/cop.pipe';
           [src]="product.image"
           [alt]="product.name"
           loading="lazy"
+          decoding="async"
           (error)="onImgError($event)"
         />
         <div class="product-badges">
@@ -45,6 +47,17 @@ import { CopPipe } from '../shared/cop.pipe';
           <span class="rating">★ {{ product.rating }}</span>
         </div>
         <p class="product-desc">{{ product.description }}</p>
+
+        @if (allergenLabels().length || dietaryLabels().length) {
+          <div class="product-tags">
+            @for (label of dietaryLabels(); track label) {
+              <span class="product-tag product-tag--diet">{{ label }}</span>
+            }
+            @for (label of allergenLabels(); track label) {
+              <span class="product-tag product-tag--allergen">Contiene {{ label }}</span>
+            }
+          </div>
+        }
 
         <div class="product-foot">
           <div class="price">
@@ -167,6 +180,12 @@ export class ProductCardComponent {
       }))
       .filter((group) => group.options.length > 0),
   );
+  readonly allergenLabels = computed(() =>
+    (this.product.allergens ?? []).map((id) => attributeLabel(ALLERGENS, id)),
+  );
+  readonly dietaryLabels = computed(() =>
+    (this.product.dietary ?? []).map((id) => attributeLabel(DIETARY, id)),
+  );
   readonly selectedCustomizations = computed<ItemCustomization[]>(() => {
     const selections = this.selections();
     const result: ItemCustomization[] = [];
@@ -205,8 +224,7 @@ export class ProductCardComponent {
     const selections: Record<string, string[]> = {};
 
     for (const group of this.groups()) {
-      selections[group.id] =
-        group.type === 'single' && group.required ? [group.options[0].id] : [];
+      selections[group.id] = group.type === 'single' && group.required ? [group.options[0].id] : [];
     }
 
     this.selections.set(selections);
@@ -232,9 +250,7 @@ export class ProductCardComponent {
 
     const current = this.selections()[group.id] ?? [];
     const isSelected = current.includes(option.id);
-    let next = isSelected
-      ? current.filter((id) => id !== option.id)
-      : [...current, option.id];
+    let next = isSelected ? current.filter((id) => id !== option.id) : [...current, option.id];
 
     if (!isSelected && group.maxSelections > 0 && next.length > group.maxSelections) {
       this.selectionError.set(

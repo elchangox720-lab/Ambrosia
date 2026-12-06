@@ -52,6 +52,8 @@ export interface Product {
   offer?: boolean;
   promoTag?: string;
   rating: number;
+  allergens?: string[];
+  dietary?: string[];
   customizationGroups?: ProductCustomizationGroup[];
 }
 

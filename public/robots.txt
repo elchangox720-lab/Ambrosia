@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /cuenta
+Disallow: /cuenta/
+Disallow: /recibo/
+
+Sitemap: https://ambrosia-livid-three.vercel.app/sitemap.xml

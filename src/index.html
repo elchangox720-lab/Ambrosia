@@ -2,26 +2,122 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <title>Ambrosia | Sabor que te enamora</title>
+    <title>Ambrosia Club Coffee | Hamburguesas y comida rápida en Bogotá</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Ambrosia: hamburguesas, perros calientes, salchipapas, alitas y más. Comida rápida premium con pedidos por WhatsApp y domicilio."
+      content="Hamburguesas, perros calientes, salchipapas, alitas y bebidas en Bogotá. Pide a domicilio por WhatsApp o reserva tu mesa en Ambrosia Club Coffee."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#0d0d0d" />
-    <meta property="og:title" content="Ambrosia | Sabor que te enamora" />
-    <meta property="og:image" content="/ambrosia-logo.jpg" />
+    <link rel="canonical" href="https://ambrosia-livid-three.vercel.app/" />
+
+    <meta property="og:type" content="restaurant" />
+    <meta property="og:site_name" content="Ambrosia Club Coffee" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:url" content="https://ambrosia-livid-three.vercel.app/" />
+    <meta
+      property="og:title"
+      content="Ambrosia Club Coffee | Hamburguesas y comida rápida en Bogotá"
+    />
     <meta
       property="og:description"
       content="Hamburguesas, perros, salchipapas y alitas preparadas al momento. Pide fácil por WhatsApp."
     />
-    <meta property="og:type" content="restaurant" />
+    <meta property="og:image" content="https://ambrosia-livid-three.vercel.app/ambrosia-logo.jpg" />
+    <meta property="og:image:alt" content="Ambrosia Club Coffee" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Ambrosia Club Coffee | Hamburguesas y comida rápida en Bogotá"
+    />
+    <meta
+      name="twitter:description"
+      content="Hamburguesas, perros, salchipapas y alitas preparadas al momento. Pide fácil por WhatsApp."
+    />
+    <meta
+      name="twitter:image"
+      content="https://ambrosia-livid-three.vercel.app/ambrosia-logo.jpg"
+    />
+
+    <meta name="google-site-verification" content="" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://images.unsplash.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="preload" as="image" href="ambrosia-logo.jpg" />
     <link rel="icon" type="image/jpeg" href="ambrosia-logo.jpg" />
     <link rel="apple-touch-icon" href="ambrosia-logo.jpg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "Ambrosia Club Coffee",
+        "alternateName": "Ambrosia",
+        "url": "https://ambrosia-livid-three.vercel.app/",
+        "image": "https://ambrosia-livid-three.vercel.app/ambrosia-logo.jpg",
+        "logo": "https://ambrosia-livid-three.vercel.app/ambrosia-logo.jpg",
+        "description": "Restaurante de comida rápida premium en Bogotá. Hamburguesas, perros calientes, salchipapas, alitas y bebidas preparadas al momento.",
+        "servesCuisine": ["Hamburguesas", "Comida rápida", "Alitas", "Salchipapas"],
+        "priceRange": "$$",
+        "telephone": "+573222326038",
+        "email": "hola@ambrosia.com",
+        "acceptsReservations": "True",
+        "hasMenu": "https://ambrosia-livid-three.vercel.app/#menu",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Calle 123 #45-67",
+          "addressLocality": "Bogotá",
+          "addressRegion": "Cundinamarca",
+          "postalCode": "110221",
+          "addressCountry": "CO"
+        },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday"],
+            "opens": "11:00",
+            "closes": "22:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Friday", "Saturday"],
+            "opens": "11:00",
+            "closes": "23:30"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": "Sunday",
+            "opens": "12:00",
+            "closes": "21:00"
+          }
+        ],
+        "sameAs": [
+          "https://instagram.com/ambrosia",
+          "https://facebook.com/ambrosia",
+          "https://tiktok.com/@ambrosia"
+        ],
+        "potentialAction": {
+          "@type": "OrderAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://wa.me/573222326038",
+            "actionPlatform": [
+              "http://schema.org/DesktopWebPlatform",
+              "http://schema.org/MobileWebPlatform"
+            ]
+          },
+          "deliveryMethod": ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"]
+        }
+      }
+    </script>
   </head>
   <body>
     <app-root></app-root>

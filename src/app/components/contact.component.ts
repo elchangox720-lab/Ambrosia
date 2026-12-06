@@ -12,28 +12,31 @@ import { buildWhatsAppLink } from '../core/whatsapp';
           <span class="eyebrow">Contacto</span>
           <h2 class="section-title">Visítanos o pide a domicilio</h2>
           <p class="section-sub">
-            Estamos listos para consentirte. Escríbenos por WhatsApp o pasa por el local.
+            Estamos listos para consentirte. Escríbenos por WhatsApp, llámanos o pasa por el local.
           </p>
         </div>
 
         <div class="contact-grid">
           <div class="contact-info">
             <div class="info-card">
-              <span class="info-icon">💬</span>
+              <span class="info-icon" aria-hidden="true">📞</span>
               <div>
-                <h3>WhatsApp</h3>
-                <a [href]="waLink" target="_blank" rel="noopener">{{ restaurant.phoneDisplay }}</a>
+                <h3>Teléfono y WhatsApp</h3>
+                <a [href]="'tel:' + restaurant.phoneE164">{{ restaurant.phoneDisplay }}</a>
+                <a [href]="waLink" target="_blank" rel="noopener">Escribir por WhatsApp</a>
               </div>
             </div>
             <div class="info-card">
-              <span class="info-icon">📍</span>
+              <span class="info-icon" aria-hidden="true">📍</span>
               <div>
                 <h3>Dirección</h3>
-                <span>{{ restaurant.address }}</span>
+                <a [href]="restaurant.googleBusinessProfile" target="_blank" rel="noopener">
+                  {{ restaurant.address }}
+                </a>
               </div>
             </div>
             <div class="info-card">
-              <span class="info-icon">🕒</span>
+              <span class="info-icon" aria-hidden="true">🕒</span>
               <div>
                 <h3>Horarios</h3>
                 @for (item of restaurant.hours; track item.day) {
@@ -42,20 +45,28 @@ import { buildWhatsAppLink } from '../core/whatsapp';
               </div>
             </div>
             <div class="info-card">
-              <span class="info-icon">📱</span>
+              <span class="info-icon" aria-hidden="true">🔗</span>
               <div>
                 <h3>Redes sociales</h3>
                 <div class="socials">
-                  <a [href]="restaurant.social.instagram" target="_blank" rel="noopener">Instagram</a>
+                  <a [href]="restaurant.social.instagram" target="_blank" rel="noopener"
+                    >Instagram</a
+                  >
                   <a [href]="restaurant.social.facebook" target="_blank" rel="noopener">Facebook</a>
                   <a [href]="restaurant.social.tiktok" target="_blank" rel="noopener">TikTok</a>
+                  <a [href]="restaurant.googleBusinessProfile" target="_blank" rel="noopener">
+                    Google Business
+                  </a>
                 </div>
               </div>
             </div>
 
-            <a class="btn btn-whatsapp btn-block" [href]="waLink" target="_blank" rel="noopener">
-              Escríbenos por WhatsApp
-            </a>
+            <div class="contact-actions">
+              <a class="btn btn-whatsapp" [href]="waLink" target="_blank" rel="noopener">
+                Pedir por WhatsApp
+              </a>
+              <a class="btn btn-ghost" href="#reservas">Reservar mesa</a>
+            </div>
           </div>
 
           <div class="map-card">
@@ -78,7 +89,7 @@ export class ContactComponent {
   readonly restaurant = RESTAURANT;
   readonly waLink = buildWhatsAppLink(
     RESTAURANT.whatsappNumber,
-    'Hola Ambrosia 🍔, quiero hacer un pedido.'
+    'Hola Ambrosia, quiero hacer un pedido.',
   );
   readonly safeMapUrl: SafeResourceUrl;
 

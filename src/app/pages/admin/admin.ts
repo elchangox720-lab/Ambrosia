@@ -1,12 +1,4 @@
-import {
-  Component,
-  ElementRef,
-  OnInit,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { CATEGORIES } from '../../core/catalog';
@@ -18,19 +10,13 @@ import {
   ProductCustomizationGroup,
   ProductCustomizationOption,
 } from '../../core/models';
+import { ALLERGENS, DIETARY } from '../../core/product-attributes';
 import { ProductPayload, ProductService } from '../../core/product.service';
 import { CopPipe } from '../../shared/cop.pipe';
 
 type NoticeType = 'success' | 'error';
 type FieldName =
-  | 'name'
-  | 'category'
-  | 'description'
-  | 'price'
-  | 'oldPrice'
-  | 'emoji'
-  | 'promoTag'
-  | 'rating';
+  'name' | 'category' | 'description' | 'price' | 'oldPrice' | 'emoji' | 'promoTag' | 'rating';
 
 interface Notice {
   type: NoticeType;
@@ -50,8 +36,7 @@ export class Admin implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly productService = inject(ProductService);
   protected readonly auth = inject(AuthService);
-  private readonly imageInput =
-    viewChild<ElementRef<HTMLInputElement>>('imageInput');
+  private readonly imageInput = viewChild<ElementRef<HTMLInputElement>>('imageInput');
 
   protected readonly categories = CATEGORIES.filter((item) => item.id !== 'todos');
   protected readonly products = signal<Product[]>([]);
@@ -72,6 +57,10 @@ export class Admin implements OnInit {
   protected readonly customizationCount = computed(() =>
     this.customizationGroups().reduce((sum, group) => sum + group.options.length, 0),
   );
+  protected readonly allergens = ALLERGENS;
+  protected readonly dietary = DIETARY;
+  protected readonly selectedAllergens = signal<string[]>([]);
+  protected readonly selectedDietary = signal<string[]>([]);
 
   protected readonly form = this.fb.group({
     name: this.fb.nonNullable.control('', [
@@ -80,10 +69,7 @@ export class Admin implements OnInit {
       Validators.maxLength(120),
     ]),
     category: this.fb.nonNullable.control('hamburguesas', [Validators.required]),
-    description: this.fb.nonNullable.control('', [
-      Validators.required,
-      Validators.maxLength(2000),
-    ]),
+    description: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(2000)]),
     price: this.fb.nonNullable.control(0, [Validators.required, Validators.min(0)]),
     oldPrice: this.fb.control<number | null>(null, [Validators.min(0)]),
     emoji: this.fb.nonNullable.control('🍔', [Validators.maxLength(8)]),
@@ -197,6 +183,8 @@ export class Admin implements OnInit {
         options: (group.options ?? []).map((option) => ({ ...option })),
       })),
     );
+    this.selectedAllergens.set([...(product.allergens ?? [])]);
+    this.selectedDietary.set([...(product.dietary ?? [])]);
     this.imagePreview.set(product.image);
     this.imageName.set('');
     this.imageError.set('');
@@ -221,6 +209,8 @@ export class Admin implements OnInit {
       offer: false,
     });
     this.customizationGroups.set([]);
+    this.selectedAllergens.set([]);
+    this.selectedDietary.set([]);
     this.imagePreview.set('');
     this.imageName.set('');
     this.imageError.set('');
@@ -252,6 +242,8 @@ export class Admin implements OnInit {
       featured: Boolean(value.featured),
       offer: Boolean(value.offer),
       rating: Number(value.rating),
+      allergens: this.selectedAllergens(),
+      dietary: this.selectedDietary(),
       customizationGroups: this.buildCustomizationGroups(),
     };
 
@@ -425,6 +417,18 @@ export class Admin implements OnInit {
     return this.categories.find((item) => item.id === category)?.label ?? category;
   }
 
+  protected toggleAllergen(id: string) {
+    this.selectedAllergens.set(this.toggleValue(this.selectedAllergens(), id));
+  }
+
+  protected toggleDietary(id: string) {
+    this.selectedDietary.set(this.toggleValue(this.selectedDietary(), id));
+  }
+
+  private toggleValue(values: string[], id: string): string[] {
+    return values.includes(id) ? values.filter((value) => value !== id) : [...values, id];
+  }
+
   protected focusForm() {
     document.getElementById('product-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -491,7 +495,10 @@ export class Admin implements OnInit {
   }
 
   private uniqueCustomizationId(value: string, fallback: string, used: Set<string>) {
-    const base = String(value || '').trim().slice(0, 80) || fallback;
+    const base =
+      String(value || '')
+        .trim()
+        .slice(0, 80) || fallback;
     let id = base;
     let suffix = 2;
 

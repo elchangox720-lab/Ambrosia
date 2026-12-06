@@ -5,9 +5,7 @@
 
 .admin-shell {
   min-height: 100dvh;
-  background:
-    radial-gradient(circle at 0% 0%, rgba(255, 106, 0, 0.09), transparent 30%),
-    var(--bg);
+  background: radial-gradient(circle at 0% 0%, rgba(255, 106, 0, 0.09), transparent 30%), var(--bg);
   color: var(--white);
 }
 
@@ -313,7 +311,9 @@
   font: inherit;
   font-size: 0.84rem;
   outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .field-input::placeholder {
@@ -340,13 +340,16 @@ textarea.field-input {
 
 select.field-input {
   appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
     linear-gradient(135deg, var(--muted) 50%, transparent 50%);
   background-position:
     calc(100% - 16px) calc(50% - 2px),
     calc(100% - 11px) calc(50% - 2px);
   background-repeat: no-repeat;
-  background-size: 5px 5px, 5px 5px;
+  background-size:
+    5px 5px,
+    5px 5px;
   padding-right: 2rem;
 }
 
@@ -382,6 +385,26 @@ select.field-input {
   width: 15px;
   height: 15px;
   accent-color: var(--orange);
+}
+
+.product-attributes {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.product-attributes .form-hint {
+  margin: 0.15rem 0 0.55rem;
+}
+
+.attribute-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
 }
 
 .customizer {
@@ -601,7 +624,10 @@ select.field-input {
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
-  transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    transform 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
 }
 
 .admin-btn:disabled {
@@ -739,7 +765,9 @@ select.field-input {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface-2);
-  transition: border-color 0.18s ease, background 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
 }
 
 .product-item:hover {
@@ -860,7 +888,10 @@ select.field-input {
   border-radius: 8px;
   background: transparent;
   color: #c9c9c9;
-  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .icon-btn:hover {

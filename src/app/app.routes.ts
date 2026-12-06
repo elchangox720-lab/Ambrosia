@@ -3,7 +3,12 @@ import { adminGuard, adminGuestGuard, customerGuard, customerGuestGuard } from '
 import { Home } from './pages/home/home';
 
 export const routes: Routes = [
-  { path: '', component: Home, pathMatch: 'full' },
+  {
+    path: '',
+    component: Home,
+    pathMatch: 'full',
+    title: 'Ambrosia Club Coffee | Hamburguesas y comida rápida en Bogotá',
+  },
   {
     path: 'cuenta/login',
     loadComponent: () =>
@@ -25,6 +30,16 @@ export const routes: Routes = [
   {
     path: 'recibo/:token',
     loadComponent: () => import('./pages/receipt/receipt').then((m) => m.ReceiptPage),
+  },
+  {
+    path: 'privacidad',
+    loadComponent: () => import('./pages/legal/privacy').then((m) => m.PrivacyPage),
+    title: 'Política de privacidad | Ambrosia Club Coffee',
+  },
+  {
+    path: 'cookies',
+    loadComponent: () => import('./pages/legal/cookies').then((m) => m.CookiesPage),
+    title: 'Política de cookies | Ambrosia Club Coffee',
   },
   {
     path: 'admin/login',
