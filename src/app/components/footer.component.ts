@@ -86,7 +86,7 @@ import { RESTAURANT } from '../core/restaurant';
 
       <div class="container footer-bottom">
         <span>© {{ year }} {{ restaurant.name }}. Todos los derechos reservados.</span>
-        <span>Hecho con sabor en Bogotá.</span>
+        <span>Hecho con sabor en Pasto.</span>
       </div>
     </footer>
   `,

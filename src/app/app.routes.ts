@@ -7,7 +7,7 @@ export const routes: Routes = [
     path: '',
     component: Home,
     pathMatch: 'full',
-    title: 'Ambrosia Club Coffee | Hamburguesas y comida rápida en Bogotá',
+    title: 'Ambrosia Club Coffee | Hamburguesas y comida rápida en Pasto',
   },
   {
     path: 'cuenta/login',

@@ -12,7 +12,7 @@ import { buildWhatsAppLink } from '../core/whatsapp';
 
       <div class="container hero-grid">
         <div class="hero-copy">
-          <span class="pill">🍔 Comida rápida premium en Bogotá</span>
+          <span class="pill">🍔 Comida rápida premium en Pasto</span>
           <h1>Sabor que <span class="grad-text">te enamora</span></h1>
           <p class="hero-sub">
             Hamburguesas, perros, salchipapas y más, preparados al momento con ingredientes frescos

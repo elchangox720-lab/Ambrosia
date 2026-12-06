@@ -4,17 +4,17 @@ export const RESTAURANT = {
   tagline: 'Sabor que te enamora',
   cuisine: 'Hamburguesas, perros calientes, salchipapas y alitas',
   description:
-    'Restaurante de comida rápida premium en Bogotá. Hamburguesas, perros calientes, salchipapas, alitas y bebidas preparadas al momento.',
+    'Restaurante de comida rápida premium en Pasto, Nariño. Hamburguesas, perros calientes, salchipapas, alitas y bebidas preparadas al momento.',
   whatsappNumber: '573222326038',
   phoneDisplay: '+57 322 232 6038',
   phoneE164: '+573222326038',
   email: 'hola@ambrosia.com',
-  address: 'Calle 123 #45-67, Bogotá, Colombia',
-  streetAddress: 'Calle 123 #45-67',
-  city: 'Bogotá',
-  region: 'Cundinamarca',
+  address: 'Manzana D Casa 28, Pasto, Nariño, Colombia',
+  streetAddress: 'Manzana D Casa 28',
+  city: 'Pasto',
+  region: 'Nariño',
   country: 'CO',
-  postalCode: '110221',
+  postalCode: '520001',
   priceRange: '$$',
   hours: [
     {
@@ -45,8 +45,11 @@ export const RESTAURANT = {
     facebook: 'https://facebook.com/ambrosia',
     tiktok: 'https://tiktok.com/@ambrosia',
   },
-  mapEmbed: 'https://www.google.com/maps?q=Parque%2093%2C%20Bogot%C3%A1%2C%20Colombia&output=embed',
-  mapLink: 'https://www.google.com/maps/search/?api=1&query=Parque+93+Bogota',
-  googleBusinessProfile: 'https://www.google.com/maps/search/?api=1&query=Parque+93+Bogota',
+  mapEmbed:
+    'https://www.google.com/maps?q=Manzana%20D%20Casa%2028%2C%20Pasto%2C%20Nari%C3%B1o%2C%20Colombia&output=embed',
+  mapLink:
+    'https://www.google.com/maps/search/?api=1&query=Manzana+D+Casa+28+Pasto+Narino+Colombia',
+  googleBusinessProfile:
+    'https://www.google.com/maps/search/?api=1&query=Manzana+D+Casa+28+Pasto+Narino+Colombia',
   privacyEmail: 'privacidad@ambrosia.com',
 };
