@@ -35,8 +35,8 @@ import { RESTAURANT } from '../../core/restaurant';
 
         <h2>Cookies de analítica</h2>
         <p>
-          Si las aceptas, usamos Google Analytics 4 para medir visitas, clics en WhatsApp, llamadas
-          y reservas. Esta información se usa de forma agregada para mejorar la experiencia.
+          Si las aceptas, usamos Google Analytics 4 para medir visitas, clics en WhatsApp y
+          llamadas. Esta información se usa de forma agregada para mejorar la experiencia.
         </p>
 
         <h2>Cómo cambiar tu decisión</h2>

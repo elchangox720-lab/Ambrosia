@@ -56,7 +56,6 @@ import { RESTAURANT } from '../core/restaurant';
           <a href="#menu">Menú</a>
           <a href="#nosotros">Nosotros</a>
           <a href="#opiniones">Opiniones</a>
-          <a href="#reservas">Reservas</a>
           <a href="#contacto">Contacto</a>
         </div>
 

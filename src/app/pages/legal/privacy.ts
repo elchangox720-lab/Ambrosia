@@ -23,7 +23,7 @@ import { RESTAURANT } from '../../core/restaurant';
         <h2>Responsable del tratamiento</h2>
         <p>
           {{ restaurant.name }}, con domicilio en {{ restaurant.address }}, es responsable de los
-          datos personales que recibe a través de esta página web, pedidos y reservas.
+          datos personales que recibe a través de esta página web y pedidos.
         </p>
 
         <h2>Datos que recopilamos</h2>
@@ -35,8 +35,8 @@ import { RESTAURANT } from '../../core/restaurant';
 
         <h2>Finalidad</h2>
         <p>
-          Usamos los datos para gestionar pedidos, reservas, entregas, comprobantes de compra,
-          atención al cliente y mejora del servicio. No vendemos tus datos a terceros.
+          Usamos los datos para gestionar pedidos, entregas, comprobantes de compra, atención al
+          cliente y mejora del servicio. No vendemos tus datos a terceros.
         </p>
 
         <h2>Derechos del titular</h2>

@@ -63,10 +63,6 @@ export class AnalyticsService {
     this.track('call_click', { source });
   }
 
-  trackReservation(): void {
-    this.track('reservation_submit', { method: 'whatsapp' });
-  }
-
   private enable(): void {
     const measurementId = environment.gaMeasurementId;
 

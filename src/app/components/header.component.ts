@@ -30,7 +30,6 @@ import { UiService } from '../core/ui.service';
           <a href="#menu" (click)="close()">Menú</a>
           <a href="#nosotros" (click)="close()">Nosotros</a>
           <a href="#opiniones" (click)="close()">Opiniones</a>
-          <a href="#reservas" (click)="close()">Reservas</a>
           <a href="#contacto" (click)="close()">Contacto</a>
         </nav>
 

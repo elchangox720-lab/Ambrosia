@@ -20,7 +20,6 @@ import { buildWhatsAppLink } from '../core/whatsapp';
           </p>
           <div class="hero-actions">
             <button class="btn btn-primary" type="button" (click)="scrollToMenu()">Ver menú</button>
-            <a class="btn btn-ghost" href="#reservas">Reservar mesa</a>
             <a class="btn btn-whatsapp" [href]="whatsapp" target="_blank" rel="noopener">
               <svg
                 viewBox="0 0 24 24"

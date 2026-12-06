@@ -49,5 +49,4 @@ export const RESTAURANT = {
   mapLink: 'https://www.google.com/maps/search/?api=1&query=Parque+93+Bogota',
   googleBusinessProfile: 'https://www.google.com/maps/search/?api=1&query=Parque+93+Bogota',
   privacyEmail: 'privacidad@ambrosia.com',
-  reservationMessage: 'Hola Ambrosia, quiero reservar una mesa.',
 };

@@ -65,7 +65,6 @@ import { buildWhatsAppLink } from '../core/whatsapp';
               <a class="btn btn-whatsapp" [href]="waLink" target="_blank" rel="noopener">
                 Pedir por WhatsApp
               </a>
-              <a class="btn btn-ghost" href="#reservas">Reservar mesa</a>
             </div>
           </div>
 

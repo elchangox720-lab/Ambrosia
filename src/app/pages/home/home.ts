@@ -9,7 +9,6 @@ import { FooterComponent } from '../../components/footer.component';
 import { HeaderComponent } from '../../components/header.component';
 import { HeroComponent } from '../../components/hero.component';
 import { MenuComponent } from '../../components/menu.component';
-import { ReservationComponent } from '../../components/reservation.component';
 import { TestimonialsComponent } from '../../components/testimonials.component';
 import { ToastComponent } from '../../components/toast.component';
 
@@ -25,7 +24,6 @@ import { ToastComponent } from '../../components/toast.component';
     FooterComponent,
     CartDrawerComponent,
     CheckoutComponent,
-    ReservationComponent,
     CookieBannerComponent,
     FloatingWhatsappComponent,
     ToastComponent,
