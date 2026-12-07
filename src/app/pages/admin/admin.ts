@@ -62,6 +62,7 @@ export class Admin implements OnInit {
     this.customizationGroups().reduce((sum, group) => sum + group.options.length, 0),
   );
   protected readonly extras = signal<Extra[]>([]);
+  protected readonly extrasOpen = signal(false);
   protected readonly extrasLoading = signal(true);
   protected readonly extraSaving = signal(false);
   protected readonly libraryExtras = computed(() =>
@@ -110,6 +111,10 @@ export class Admin implements OnInit {
 
     this.loadProducts();
     this.loadExtras();
+  }
+
+  protected toggleExtras() {
+    this.extrasOpen.set(!this.extrasOpen());
   }
 
   protected loadExtras() {

@@ -120,55 +120,54 @@
             agotado, dejará de aparecer en todos los productos.
           </p>
         </div>
-        <span class="library-count">{{ extras().length }} extras</span>
+        <div class="library-head-actions">
+          <span class="library-count">{{ extras().length }} extras</span>
+          <button
+            class="admin-btn admin-btn--ghost admin-btn--sm"
+            type="button"
+            (click)="toggleExtras()"
+            [attr.aria-expanded]="extrasOpen()"
+          >
+            {{ extrasOpen() ? 'Ocultar' : 'Administrar' }}
+          </button>
+        </div>
       </div>
 
+      @if (extrasOpen()) {
       <form class="extras-form" (ngSubmit)="createExtra()">
-        <div class="field">
-          <label class="field-label" for="new-extra-name">Nombre del extra</label>
-          <input
-            id="new-extra-name"
-            class="field-input"
-            type="text"
-            maxlength="80"
-            placeholder="Ej. Salsa rosada, Queso extra"
-            [(ngModel)]="newExtra.name"
-            name="newExtraName"
-          />
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="new-extra-price">Precio</label>
-          <input
-            id="new-extra-price"
-            class="field-input"
-            type="number"
-            min="0"
-            step="100"
-            [(ngModel)]="newExtra.price"
-            name="newExtraPrice"
-          />
-        </div>
-
-        <div class="field">
-          <label class="field-label" for="new-extra-kind">Tipo</label>
-          <select
-            id="new-extra-kind"
-            class="field-input"
-            [(ngModel)]="newExtra.kind"
-            name="newExtraKind"
-          >
-            <option value="extra">Extra</option>
-            <option value="sauce">Salsa</option>
-          </select>
-        </div>
-
-        <button class="admin-btn admin-btn--primary" type="submit" [disabled]="extraSaving()">
+        <input
+          class="field-input"
+          type="text"
+          maxlength="80"
+          aria-label="Nombre del extra"
+          placeholder="Nuevo extra: Salsa rosada, Queso..."
+          [(ngModel)]="newExtra.name"
+          name="newExtraName"
+        />
+        <input
+          class="field-input"
+          type="number"
+          min="0"
+          step="100"
+          aria-label="Precio del extra"
+          placeholder="Precio"
+          [(ngModel)]="newExtra.price"
+          name="newExtraPrice"
+        />
+        <select
+          class="field-input"
+          aria-label="Tipo de extra"
+          [(ngModel)]="newExtra.kind"
+          name="newExtraKind"
+        >
+          <option value="extra">Extra</option>
+          <option value="sauce">Salsa</option>
+        </select>
+        <button class="admin-btn admin-btn--primary admin-btn--sm" type="submit" [disabled]="extraSaving()">
           @if (extraSaving()) {
             <span class="admin-spinner"></span>
-            Guardando...
           } @else {
-            Crear extra
+            + Extra
           }
         </button>
       </form>
@@ -242,6 +241,7 @@
             </li>
           }
         </ul>
+      }
       }
     </section>
 
