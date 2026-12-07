@@ -338,6 +338,15 @@
                   : 'Escanea para consultar este recibo'
               }}
             </span>
+            @if (qrCode()) {
+              <a
+                class="qr-download"
+                [href]="qrCode()"
+                [download]="'QR-' + (data.pickupCode || data.number) + '.png'"
+              >
+                Descargar QR
+              </a>
+            }
           </div>
         </footer>
 
