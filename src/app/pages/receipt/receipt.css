@@ -935,3 +935,41 @@
     opacity: 0.28;
   }
 }
+
+.pickup-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 1.1rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(246, 216, 121, 0.28), rgba(255, 255, 255, 0.8));
+}
+
+.pickup-banner div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.pickup-banner span {
+  color: #6b5a1f;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pickup-banner strong {
+  color: #111;
+  font-family: var(--font-head);
+  font-size: clamp(1.2rem, 4vw, 1.8rem);
+  letter-spacing: 0.04em;
+}
+
+.pickup-banner small {
+  color: #666;
+  font-size: 0.75rem;
+}

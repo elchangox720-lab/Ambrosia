@@ -14,6 +14,18 @@ interface OrderResponse {
   whatsappMessageId?: string;
   whatsappMode?: 'template' | 'text' | 'redirect';
   whatsappMessage?: string;
+  delivery?: {
+    deliveryType: 'domicilio' | 'recoger';
+    neighborhood: string;
+    deliveryFee: number;
+    freeDeliveryApplied: boolean;
+    estimatedMin: number;
+    estimatedMax: number;
+    estimatedLabel: string;
+    scheduledFor: string | null;
+    pickupCode: string;
+    qrUrl: string;
+  };
   receipt?: Receipt;
 }
 

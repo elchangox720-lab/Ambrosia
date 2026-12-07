@@ -92,19 +92,109 @@ export interface OrderItem {
 
 export type PaymentMethod = 'Efectivo' | 'Nequi' | 'Daviplata' | 'Transferencia' | 'Tarjeta';
 export type ReceiptStatus = 'PAGADO' | 'PENDIENTE' | 'CANCELADO';
+export type DeliveryType = 'domicilio' | 'recoger';
+
+export interface DeliveryZone {
+  id: string;
+  name: string;
+  fee: number;
+  minMinutes: number;
+  maxMinutes: number;
+  active?: boolean;
+  sortOrder?: number;
+}
+
+export interface DeliveryRange {
+  open: string;
+  close: string;
+}
+
+export interface DeliveryDaySchedule {
+  day: number;
+  ranges: DeliveryRange[];
+}
+
+export interface DeliverySettings {
+  deliveryMode: 'barrio' | 'distance';
+  minOrderDelivery: number;
+  minOrderPickup: number;
+  freeDeliveryFrom: number;
+  prepMinMinutes: number;
+  prepMaxMinutes: number;
+  extraDelayMinutes: number;
+  ordersPaused: boolean;
+  pauseMessage: string;
+  timezone: string;
+  allowScheduledOrders: boolean;
+  schedule: DeliveryDaySchedule[];
+  closedDates?: string[];
+  distance?: {
+    baseFee: number;
+    perKm: number;
+    maxKm: number;
+    originLat: number | null;
+    originLng: number | null;
+  };
+}
+
+export interface DeliveryServiceStatus {
+  isOpen: boolean;
+  reason: 'open' | 'closed' | 'paused' | 'holiday';
+  message: string;
+  localDate: string;
+  localTime: string;
+  nextOpening: { day: number; time: string; today: boolean; offset: number } | null;
+}
+
+export interface DeliveryConfig {
+  settings: DeliverySettings;
+  zones: DeliveryZone[];
+  service: DeliveryServiceStatus;
+  restaurant: {
+    name: string;
+    address: string;
+    phone: string;
+    whatsapp: string;
+  };
+}
 
 export interface CustomerOrder {
   customerName: string;
   identification: string;
   phone: string;
   address: string;
-  deliveryType: 'domicilio' | 'recoger';
+  neighborhood?: string;
+  zoneId?: string;
+  references?: string;
+  deliveryType: DeliveryType;
   notes: string;
   items: OrderItem[];
   subtotal: number;
   deliveryFee: number;
   total: number;
   paymentMethod: PaymentMethod;
+  scheduledFor?: string;
+  privacyAccepted: boolean;
+}
+
+export interface DeliveryOrderSummary {
+  _id: string;
+  receiptNumber: string;
+  pickupCode: string;
+  customerName: string;
+  phone: string;
+  deliveryType: DeliveryType;
+  neighborhood: string;
+  address: string;
+  references: string;
+  status: string;
+  estimatedMin: number;
+  estimatedMax: number;
+  scheduledFor: string | null;
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  createdAt: string;
 }
 
 export interface ReceiptItem {
@@ -137,8 +227,15 @@ export interface Receipt {
     identification: string;
     phone: string;
     address: string;
+    neighborhood?: string;
+    references?: string;
   };
-  deliveryType: 'domicilio' | 'recoger';
+  deliveryType: DeliveryType;
+  estimatedMin?: number;
+  estimatedMax?: number;
+  scheduledFor?: string | null;
+  pickupCode?: string;
+  qrUrl?: string;
   notes: string;
   items: ReceiptItem[];
   subtotal: number;

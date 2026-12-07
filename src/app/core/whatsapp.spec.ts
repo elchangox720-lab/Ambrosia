@@ -7,9 +7,12 @@ describe('whatsapp', () => {
     identification: '1020304050',
     phone: '3001234567',
     address: 'Calle 1 #2-3',
+    neighborhood: 'Centro',
+    references: 'Portón negro',
     deliveryType: 'domicilio',
     notes: 'Sin cebolla',
     paymentMethod: 'Efectivo',
+    privacyAccepted: true,
     items: [
       {
         productId: 'clasica-ambrosia',

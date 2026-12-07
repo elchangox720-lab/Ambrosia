@@ -111,6 +111,253 @@
       </div>
     </section>
 
+    <section class="card delivery-card">
+      <div class="card-head">
+        <div>
+          <h2>Entrega y horarios</h2>
+          <p>
+            Configura domicilio, pedido mínimo, tiempos, horarios y pausa de pedidos sin tocar
+            código.
+          </p>
+        </div>
+        <div class="library-head-actions">
+          @if (deliveryStatus(); as status) {
+            <span class="delivery-status" [class.delivery-status--closed]="!status.isOpen">
+              {{ status.isOpen ? 'Abierto' : 'Cerrado' }}
+            </span>
+          }
+          <button
+            class="admin-btn admin-btn--ghost admin-btn--sm"
+            type="button"
+            (click)="toggleDelivery()"
+            [attr.aria-expanded]="deliveryOpen()"
+          >
+            {{ deliveryOpen() ? 'Ocultar' : 'Administrar' }}
+          </button>
+        </div>
+      </div>
+
+      @if (deliveryOpen()) {
+        @if (deliveryLoading()) {
+          <div class="loading-state">
+            <span class="admin-spinner"></span>
+            <span>Cargando configuración...</span>
+          </div>
+        } @else {
+          @if (deliveryStatus(); as status) {
+            <div class="delivery-control">
+              <div>
+                <strong>{{ status.message }}</strong>
+                <span>Hora del restaurante: {{ status.localTime }} · {{ status.localDate }}</span>
+              </div>
+              <div class="delivery-control__actions">
+                <button
+                  class="admin-btn admin-btn--sm"
+                  type="button"
+                  (click)="addDelay()"
+                  [disabled]="deliverySaving()"
+                >
+                  +10 min de demora
+                </button>
+                <button
+                  class="admin-btn admin-btn--sm"
+                  [class.admin-btn--danger]="!deliveryForm.ordersPaused"
+                  [class.admin-btn--soft]="deliveryForm.ordersPaused"
+                  type="button"
+                  (click)="toggleOrdersPaused()"
+                  [disabled]="deliverySaving()"
+                >
+                  {{ deliveryForm.ordersPaused ? 'Reactivar pedidos' : 'Pausar pedidos' }}
+                </button>
+              </div>
+            </div>
+          }
+
+          <div class="delivery-grid">
+            <label class="field">
+              <span>Mínimo domicilio</span>
+              <input type="number" min="0" step="1000" [(ngModel)]="deliveryForm.minOrderDelivery" [ngModelOptions]="{ standalone: true }" />
+            </label>
+            <label class="field">
+              <span>Mínimo para recoger</span>
+              <input type="number" min="0" step="1000" [(ngModel)]="deliveryForm.minOrderPickup" [ngModelOptions]="{ standalone: true }" />
+            </label>
+            <label class="field">
+              <span>Domicilio gratis desde</span>
+              <input type="number" min="0" step="1000" [(ngModel)]="deliveryForm.freeDeliveryFrom" [ngModelOptions]="{ standalone: true }" />
+            </label>
+            <label class="field">
+              <span>Preparación mínima (min)</span>
+              <input type="number" min="0" step="5" [(ngModel)]="deliveryForm.prepMinMinutes" [ngModelOptions]="{ standalone: true }" />
+            </label>
+            <label class="field">
+              <span>Preparación máxima (min)</span>
+              <input type="number" min="0" step="5" [(ngModel)]="deliveryForm.prepMaxMinutes" [ngModelOptions]="{ standalone: true }" />
+            </label>
+            <label class="field">
+              <span>Demora adicional (min)</span>
+              <input type="number" min="0" step="5" [(ngModel)]="deliveryForm.extraDelayMinutes" [ngModelOptions]="{ standalone: true }" />
+            </label>
+            <label class="field">
+              <span>Cálculo de envío</span>
+              <select [(ngModel)]="deliveryForm.deliveryMode" [ngModelOptions]="{ standalone: true }">
+                <option value="barrio">Por barrio (activo)</option>
+                <option value="distance">Por distancia (preparado)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Zona horaria</span>
+              <input type="text" [(ngModel)]="deliveryForm.timezone" [ngModelOptions]="{ standalone: true }" />
+            </label>
+          </div>
+
+          <div class="delivery-checks">
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="deliveryForm.allowScheduledOrders" [ngModelOptions]="{ standalone: true }" />
+              <span>Permitir programar pedidos fuera de horario</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" [(ngModel)]="deliveryForm.ordersPaused" [ngModelOptions]="{ standalone: true }" />
+              <span>Pedidos pausados</span>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Mensaje de pausa</span>
+            <input
+              type="text"
+              maxlength="240"
+              placeholder="Ej. Cocina saturada, vuelve en unos minutos"
+              [(ngModel)]="deliveryForm.pauseMessage"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+
+          <div class="schedule-editor">
+            <div class="section-subhead">
+              <strong>Horario de recepción</strong>
+              <span>Usa rangos separados por coma. Ej: 11:00-15:00, 18:00-22:00</span>
+            </div>
+            @for (day of displayDays; track day) {
+              <label class="schedule-row">
+                <span>{{ dayNames[day] }}</span>
+                <input
+                  type="text"
+                  [placeholder]="day === 0 ? '12:00-21:00' : '11:00-22:00'"
+                  [ngModel]="scheduleFor(day)"
+                  (ngModelChange)="setScheduleDay(day, $event)"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+              </label>
+            }
+          </div>
+
+          <label class="field">
+            <span>Fechas cerradas (AAAA-MM-DD separadas por coma)</span>
+            <input
+              type="text"
+              placeholder="2026-12-25, 2027-01-01"
+              [ngModel]="closedDatesText()"
+              (ngModelChange)="closedDatesText.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+
+          <div class="delivery-save-row">
+            <button class="admin-btn admin-btn--primary admin-btn--sm" type="button" (click)="saveDeliverySettings()" [disabled]="deliverySaving()">
+              {{ deliverySaving() ? 'Guardando...' : 'Guardar configuración' }}
+            </button>
+          </div>
+
+          <div class="section-subhead section-subhead--zones">
+            <strong>Barrios y costos</strong>
+            <span>{{ deliveryZones().length }} barrios configurados</span>
+          </div>
+
+          <form class="zone-form" (ngSubmit)="addZone()">
+            <input class="field-input" type="text" maxlength="60" placeholder="Nuevo barrio" [(ngModel)]="newZone.name" name="newZoneName" />
+            <input class="field-input" type="number" min="0" step="500" placeholder="Envío" [(ngModel)]="newZone.fee" name="newZoneFee" />
+            <input class="field-input" type="number" min="0" step="1" placeholder="Mín. min" [(ngModel)]="newZone.minMinutes" name="newZoneMin" />
+            <input class="field-input" type="number" min="0" step="1" placeholder="Máx. min" [(ngModel)]="newZone.maxMinutes" name="newZoneMax" />
+            <button class="admin-btn admin-btn--soft admin-btn--sm" type="submit" [disabled]="deliverySaving()">+ Barrio</button>
+          </form>
+
+          <ul class="zone-list">
+            @for (zone of deliveryZones(); track zone.id) {
+              <li class="zone-item" [class.zone-item--off]="zone.active === false">
+                <input class="field-input" type="text" maxlength="60" [(ngModel)]="zone.name" [ngModelOptions]="{ standalone: true }" />
+                <input class="field-input" type="number" min="0" step="500" [(ngModel)]="zone.fee" [ngModelOptions]="{ standalone: true }" />
+                <input class="field-input" type="number" min="0" step="1" [(ngModel)]="zone.minMinutes" [ngModelOptions]="{ standalone: true }" />
+                <input class="field-input" type="number" min="0" step="1" [(ngModel)]="zone.maxMinutes" [ngModelOptions]="{ standalone: true }" />
+                <label class="check"><input type="checkbox" [(ngModel)]="zone.active" [ngModelOptions]="{ standalone: true }" /><span>Activo</span></label>
+                <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="saveZone(zone)" [disabled]="deliverySaving()">Guardar</button>
+                <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="deactivateZone(zone)" [disabled]="deliverySaving()">Desactivar</button>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+
+    <section class="card orders-card">
+      <div class="card-head">
+        <div>
+          <h2>Pedidos</h2>
+          <p>Filtra por tipo y busca por código QR, recibo, cliente o teléfono.</p>
+        </div>
+        <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="toggleOrders()" [attr.aria-expanded]="ordersOpen()">
+          {{ ordersOpen() ? 'Ocultar' : 'Ver pedidos' }}
+        </button>
+      </div>
+
+      @if (ordersOpen()) {
+        <div class="orders-toolbar">
+          <select class="field-input" [ngModel]="ordersFilter()" (ngModelChange)="setOrdersFilter($event)" [ngModelOptions]="{ standalone: true }">
+            <option value="">Todos los pedidos</option>
+            <option value="domicilio">Domicilio</option>
+            <option value="recoger">Recoger</option>
+          </select>
+          <input
+            class="field-input"
+            type="search"
+            placeholder="Buscar código, QR o cliente..."
+            [ngModel]="ordersSearch()"
+            (ngModelChange)="ordersSearch.set($event)"
+            (keyup.enter)="loadOrders()"
+            [ngModelOptions]="{ standalone: true }"
+          />
+          <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="loadOrders()" [disabled]="ordersLoading()">Buscar</button>
+        </div>
+
+        @if (ordersLoading()) {
+          <div class="loading-state"><span class="admin-spinner"></span><span>Cargando pedidos...</span></div>
+        } @else if (deliveryOrders().length === 0) {
+          <div class="empty-state"><p>No hay pedidos con ese filtro.</p></div>
+        } @else {
+          <ul class="orders-list">
+            @for (order of deliveryOrders(); track order._id) {
+              <li class="order-row">
+                <div class="order-row__main">
+                  <strong>{{ order.receiptNumber || order.pickupCode || 'Pedido' }}</strong>
+                  <span>{{ order.customerName }} · {{ order.phone }}</span>
+                  <small>
+                    {{ orderTypeLabel(order) }}
+                    @if (order.neighborhood) { · {{ order.neighborhood }} }
+                    @if (order.pickupCode) { · Código {{ order.pickupCode }} }
+                  </small>
+                </div>
+                <div class="order-row__meta">
+                  <strong>{{ order.total | cop }}</strong>
+                  <span>{{ formatOrderDate(order.createdAt) }}</span>
+                  @if (order.estimatedMin) { <small>{{ order.estimatedMin }}-{{ order.estimatedMax }} min</small> }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+
     <section class="card extras-card">
       <div class="card-head">
         <div>

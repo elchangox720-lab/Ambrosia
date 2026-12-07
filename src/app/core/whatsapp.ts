@@ -19,7 +19,13 @@ export function buildWhatsAppMessage(order: CustomerOrder, restaurantName: strin
   lines.push(
     `*Entrega:* ${order.deliveryType === 'domicilio' ? 'Domicilio' : 'Recoger en el establecimiento'}`,
   );
-  if (order.deliveryType === 'domicilio') lines.push(`*Dirección:* ${order.address}`);
+  if (order.deliveryType === 'domicilio') {
+    if (order.neighborhood) lines.push(`*Barrio:* ${order.neighborhood}`);
+    lines.push(`*Dirección:* ${order.address}`);
+    if (order.references) lines.push(`*Referencias:* ${order.references}`);
+  } else {
+    lines.push('*Recoger en el establecimiento*');
+  }
   lines.push('');
   lines.push('*Productos:*');
   for (const item of order.items) {
@@ -30,7 +36,13 @@ export function buildWhatsAppMessage(order: CustomerOrder, restaurantName: strin
   }
   lines.push('');
   lines.push(`*Subtotal:* ${formatCOP(order.subtotal)}`);
-  if (order.deliveryFee > 0) lines.push(`*Domicilio:* ${formatCOP(order.deliveryFee)}`);
+  if (order.deliveryType === 'domicilio') {
+    lines.push(
+      order.deliveryFee > 0
+        ? `*Domicilio:* ${formatCOP(order.deliveryFee)}`
+        : '*Domicilio:* Gratis',
+    );
+  }
   lines.push(`*TOTAL:* ${formatCOP(order.total)}`);
   if (order.notes) {
     lines.push('');

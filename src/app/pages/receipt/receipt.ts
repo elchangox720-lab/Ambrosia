@@ -76,6 +76,13 @@ export class ReceiptPage implements OnInit {
     }).format(new Date(value));
   }
 
+  protected formatScheduled(value: string): string {
+    return new Intl.DateTimeFormat('es-CO', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(value));
+  }
+
   protected summary(customizations?: ItemCustomization[]): string {
     return customizationSummary(customizations);
   }

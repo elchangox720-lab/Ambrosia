@@ -138,6 +138,22 @@
               <span>Emitido</span>
               <strong>{{ formatDate(data.issuedAt) }}</strong>
             </div>
+            <div class="meta-line">
+              <span>Entrega</span>
+              <strong>{{ data.deliveryType === 'domicilio' ? 'Domicilio' : 'Recoger' }}</strong>
+            </div>
+            @if (data.estimatedMin) {
+              <div class="meta-line">
+                <span>Tiempo estimado</span>
+                <strong>{{ data.estimatedMin }}-{{ data.estimatedMax }} min</strong>
+              </div>
+            }
+            @if (data.scheduledFor) {
+              <div class="meta-line">
+                <span>Programado</span>
+                <strong>{{ formatScheduled(data.scheduledFor) }}</strong>
+              </div>
+            }
             <span class="status-pill {{ statusClass(data.payment.status) }}">
               {{ statusLabel(data.payment.status) }}
             </span>
@@ -171,6 +187,22 @@
                   }}
                 </dd>
               </div>
+              @if (data.deliveryType === 'domicilio') {
+                <div>
+                  <dt>Barrio</dt>
+                  <dd>{{ data.customer.neighborhood || 'No registrado' }}</dd>
+                </div>
+                <div>
+                  <dt>Referencias</dt>
+                  <dd>{{ data.customer.references || 'No registradas' }}</dd>
+                </div>
+              }
+              @if (data.deliveryType === 'recoger' && data.pickupCode) {
+                <div>
+                  <dt>Código de recogida</dt>
+                  <dd><strong>{{ data.pickupCode }}</strong></dd>
+                </div>
+              }
             </dl>
           </article>
 
@@ -196,6 +228,16 @@
             </div>
           </article>
         </section>
+
+        @if (data.deliveryType === 'recoger' && data.pickupCode) {
+          <section class="pickup-banner" aria-label="Código de recogida">
+            <div>
+              <span>Pedido para recoger</span>
+              <strong>{{ data.pickupCode }}</strong>
+              <small>Muestra este código o el QR al personal del local.</small>
+            </div>
+          </section>
+        }
 
         <section class="items-block">
           <div class="section-heading">
@@ -289,7 +331,13 @@
             @if (qrCode()) {
               <img [src]="qrCode()" alt="Código QR para consultar el recibo" />
             }
-            <span>Escanea para consultar este recibo</span>
+            <span>
+              {{
+                data.deliveryType === 'recoger'
+                  ? 'Muestra este QR al recoger tu pedido'
+                  : 'Escanea para consultar este recibo'
+              }}
+            </span>
           </div>
         </footer>
 

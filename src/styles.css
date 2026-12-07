@@ -1725,7 +1725,8 @@ section {
 }
 
 .field input,
-.field textarea {
+.field textarea,
+.field select {
   width: 100%;
   background: #191919;
   border: 1px solid var(--line);
@@ -1740,9 +1741,231 @@ section {
 }
 
 .field input:focus,
-.field textarea:focus {
+.field textarea:focus,
+.field select:focus {
   border-color: var(--orange);
   box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.14);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.field-error {
+  color: #ff9b9b;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.field-label {
+  color: #cfcfcf;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  color: #cfcfcf;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 0.12rem;
+  accent-color: var(--orange);
+}
+
+.delivery-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.delivery-mode__options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.delivery-mode__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #191919;
+  color: #ddd;
+  text-align: left;
+  transition: 0.2s ease;
+}
+
+.delivery-mode__card strong {
+  color: #fff;
+  font-size: 0.88rem;
+}
+
+.delivery-mode__card small {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.delivery-mode__card.is-active {
+  border-color: var(--orange);
+  background: rgba(255, 106, 0, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 106, 0, 0.25);
+}
+
+.delivery-mode__card.is-active strong {
+  color: var(--yellow);
+}
+
+.delivery-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-bottom: 1rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid rgba(255, 190, 80, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 190, 80, 0.09);
+  color: #ffe0a3;
+  font-size: 0.8rem;
+}
+
+.delivery-alert strong {
+  color: #fff2cf;
+}
+
+.delivery-alert--paused {
+  border-color: rgba(255, 90, 90, 0.35);
+  background: rgba(255, 90, 90, 0.08);
+  color: #ffc0c0;
+}
+
+.delivery-alert__hint {
+  color: #cfcfcf;
+  font-size: 0.73rem;
+}
+
+.pickup-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: #161616;
+  color: #cfcfcf;
+  font-size: 0.78rem;
+}
+
+.pickup-info strong {
+  color: var(--yellow);
+}
+
+.schedule-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #161616;
+}
+
+.customer-memory {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.privacy-check a {
+  color: var(--yellow);
+}
+
+.form-hint--warning {
+  color: #ffd28f;
+}
+
+.checkout-state {
+  display: flex;
+  min-height: 180px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.checkout-state--error {
+  color: #ffb0b0;
+}
+
+.summary-delivery,
+.summary-estimate,
+.summary-customer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-bottom: 0.55rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.summary-delivery strong,
+.summary-estimate strong {
+  color: #fff;
+}
+
+.summary-customer {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+
+.summary-customer strong {
+  color: #fff;
+  font-size: 0.82rem;
+}
+
+.summary-customer small {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.summary-hint {
+  margin: 0.35rem 0 0.6rem;
+  color: #ffd28f;
+  font-size: 0.72rem;
+  line-height: 1.4;
 }
 
 .segmented {
@@ -2026,6 +2249,11 @@ section {
 }
 
 @media (max-width: 760px) {
+  .field-row,
+  .delivery-mode__options {
+    grid-template-columns: 1fr;
+  }
+
   .nav {
     position: fixed;
     top: 72px;

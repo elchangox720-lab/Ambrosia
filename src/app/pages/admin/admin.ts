@@ -6,12 +6,18 @@ import { getApiError } from '../../core/error.util';
 import {
   Category,
   CustomizationType,
+  DeliveryConfig,
+  DeliveryDaySchedule,
+  DeliveryOrderSummary,
+  DeliverySettings,
+  DeliveryZone,
   Extra,
   ExtraKind,
   Product,
   ProductCustomizationGroup,
   ProductCustomizationOption,
 } from '../../core/models';
+import { DeliveryService, ZonePayload } from '../../core/delivery.service';
 import { ExtraPayload, ExtraService } from '../../core/extra.service';
 import { ALLERGENS, DIETARY } from '../../core/product-attributes';
 import { ProductPayload, ProductService } from '../../core/product.service';
@@ -39,6 +45,7 @@ export class Admin implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly productService = inject(ProductService);
   private readonly extraService = inject(ExtraService);
+  private readonly deliveryService = inject(DeliveryService);
   protected readonly auth = inject(AuthService);
   private readonly imageInput = viewChild<ElementRef<HTMLInputElement>>('imageInput');
 
@@ -68,6 +75,40 @@ export class Admin implements OnInit {
   protected readonly libraryExtras = computed(() =>
     this.extras().filter((extra) => extra.active && !extra.soldOut),
   );
+  protected readonly deliveryOpen = signal(false);
+  protected readonly ordersOpen = signal(false);
+  protected readonly deliveryLoading = signal(true);
+  protected readonly deliverySaving = signal(false);
+  protected readonly deliveryStatus = signal<DeliveryConfig['service'] | null>(null);
+  protected readonly deliveryZones = signal<DeliveryZone[]>([]);
+  protected readonly deliveryOrders = signal<DeliveryOrderSummary[]>([]);
+  protected readonly ordersLoading = signal(false);
+  protected readonly ordersFilter = signal('');
+  protected readonly ordersSearch = signal('');
+  protected readonly dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  protected readonly displayDays = [1, 2, 3, 4, 5, 6, 0];
+  protected readonly scheduleText = signal<Record<number, string>>({});
+  protected readonly closedDatesText = signal('');
+  protected readonly newZone = {
+    name: '',
+    fee: 3500,
+    minMinutes: 10,
+    maxMinutes: 20,
+    sortOrder: 100,
+  };
+  protected readonly deliveryForm = {
+    minOrderDelivery: 25000,
+    minOrderPickup: 15000,
+    freeDeliveryFrom: 60000,
+    prepMinMinutes: 20,
+    prepMaxMinutes: 30,
+    extraDelayMinutes: 0,
+    ordersPaused: false,
+    pauseMessage: '',
+    timezone: 'America/Bogota',
+    allowScheduledOrders: true,
+    deliveryMode: 'barrio' as 'barrio' | 'distance',
+  };
   protected readonly allergens = ALLERGENS;
   protected readonly dietary = DIETARY;
   protected readonly selectedAllergens = signal<string[]>([]);
@@ -111,10 +152,226 @@ export class Admin implements OnInit {
 
     this.loadProducts();
     this.loadExtras();
+    this.loadDelivery();
   }
 
   protected toggleExtras() {
     this.extrasOpen.set(!this.extrasOpen());
+  }
+
+  protected toggleDelivery() {
+    this.deliveryOpen.set(!this.deliveryOpen());
+  }
+
+  protected toggleOrders() {
+    this.ordersOpen.set(!this.ordersOpen());
+    if (this.ordersOpen()) {
+      this.loadOrders();
+    }
+  }
+
+  protected loadDelivery() {
+    this.deliveryLoading.set(true);
+
+    this.deliveryService.adminConfig().subscribe({
+      next: (response) => {
+        this.deliveryLoading.set(false);
+        this.deliveryZones.set(response.zones);
+        this.deliveryStatus.set(response.service);
+        this.applyDeliverySettings(response.settings);
+      },
+      error: (error) => {
+        this.deliveryLoading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected saveDeliverySettings() {
+    const schedule = this.readSchedule();
+
+    if (!schedule) {
+      this.showNotice('error', 'Revisa el horario. Usa el formato 11:00-15:00, 18:00-22:00.');
+      return;
+    }
+
+    const form = this.deliveryForm;
+
+    if (form.prepMaxMinutes < form.prepMinMinutes) {
+      this.showNotice('error', 'El tiempo máximo debe ser mayor o igual al mínimo.');
+      return;
+    }
+
+    const payload: Partial<DeliverySettings> = {
+      ...form,
+      schedule,
+      closedDates: this.closedDatesText()
+        .split(',')
+        .map((date) => date.trim())
+        .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)),
+    };
+
+    this.deliverySaving.set(true);
+    this.deliveryService.saveSettings(payload).subscribe({
+      next: (response) => {
+        this.deliverySaving.set(false);
+        this.deliveryStatus.set(response.service);
+        this.applyDeliverySettings(response.settings);
+        this.showNotice('success', response.message);
+      },
+      error: (error) => {
+        this.deliverySaving.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected toggleOrdersPaused() {
+    const paused = !this.deliveryForm.ordersPaused;
+    this.deliverySaving.set(true);
+
+    this.deliveryService.pause(paused, this.deliveryForm.pauseMessage).subscribe({
+      next: (response) => {
+        this.deliverySaving.set(false);
+        this.deliveryForm.ordersPaused = response.settings.ordersPaused;
+        this.deliveryForm.pauseMessage = response.settings.pauseMessage;
+        this.deliveryStatus.set(response.service);
+        this.showNotice('success', response.message);
+      },
+      error: (error) => {
+        this.deliverySaving.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected addDelay() {
+    this.deliverySaving.set(true);
+
+    this.deliveryService.increaseDelay(10).subscribe({
+      next: (response) => {
+        this.deliverySaving.set(false);
+        this.deliveryForm.extraDelayMinutes = response.settings.extraDelayMinutes;
+        this.deliveryStatus.set(response.service);
+        this.showNotice('success', response.message);
+      },
+      error: (error) => {
+        this.deliverySaving.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected addZone() {
+    const payload: ZonePayload = {
+      name: this.newZone.name.trim(),
+      fee: Math.max(0, Math.round(Number(this.newZone.fee) || 0)),
+      minMinutes: Math.max(0, Math.round(Number(this.newZone.minMinutes) || 0)),
+      maxMinutes: Math.max(0, Math.round(Number(this.newZone.maxMinutes) || 0)),
+      sortOrder: Math.max(0, Math.round(Number(this.newZone.sortOrder) || 0)),
+      active: true,
+    };
+
+    if (payload.name.length < 2) {
+      this.showNotice('error', 'Escribe el nombre del barrio.');
+      return;
+    }
+
+    this.deliverySaving.set(true);
+    this.deliveryService.createZone(payload).subscribe({
+      next: (response) => {
+        this.deliverySaving.set(false);
+        this.newZone.name = '';
+        this.showNotice('success', response.message);
+        this.loadDelivery();
+      },
+      error: (error) => {
+        this.deliverySaving.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected saveZone(zone: DeliveryZone) {
+    this.deliverySaving.set(true);
+    this.deliveryService
+      .updateZone(zone.id, {
+        name: zone.name.trim(),
+        fee: Math.max(0, Math.round(Number(zone.fee) || 0)),
+        minMinutes: Math.max(0, Math.round(Number(zone.minMinutes) || 0)),
+        maxMinutes: Math.max(0, Math.round(Number(zone.maxMinutes) || 0)),
+        sortOrder: Math.max(0, Math.round(Number(zone.sortOrder) || 0)),
+        active: zone.active !== false,
+      })
+      .subscribe({
+        next: (response) => {
+          this.deliverySaving.set(false);
+          this.showNotice('success', response.message);
+          this.loadDelivery();
+        },
+        error: (error) => {
+          this.deliverySaving.set(false);
+          this.showNotice('error', getApiError(error));
+        },
+      });
+  }
+
+  protected deactivateZone(zone: DeliveryZone) {
+    this.deliverySaving.set(true);
+    this.deliveryService.deactivateZone(zone.id).subscribe({
+      next: (response) => {
+        this.deliverySaving.set(false);
+        this.showNotice('success', response.message);
+        this.loadDelivery();
+      },
+      error: (error) => {
+        this.deliverySaving.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected loadOrders() {
+    this.ordersLoading.set(true);
+    this.deliveryService.orders(this.ordersFilter(), this.ordersSearch()).subscribe({
+      next: (orders) => {
+        this.deliveryOrders.set(orders);
+        this.ordersLoading.set(false);
+      },
+      error: (error) => {
+        this.ordersLoading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected setOrdersFilter(value: string) {
+    this.ordersFilter.set(value);
+    this.loadOrders();
+  }
+
+  protected trackDay(_index: number, day: number) {
+    return day;
+  }
+
+  protected setScheduleDay(day: number, value: string) {
+    this.scheduleText.set({ ...this.scheduleText(), [day]: value });
+  }
+
+  protected scheduleFor(day: number): string {
+    return this.scheduleText()[day] || '';
+  }
+
+  protected orderTypeLabel(order: DeliveryOrderSummary): string {
+    return order.deliveryType === 'domicilio' ? 'Domicilio' : 'Recoger';
+  }
+
+  protected formatOrderDate(value: string | null): string {
+    if (!value) return '-';
+    return new Intl.DateTimeFormat('es-CO', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }).format(new Date(value));
   }
 
   protected loadExtras() {
@@ -609,6 +866,59 @@ export class Admin implements OnInit {
     }
 
     this.noticeTimer = setTimeout(() => this.notice.set(null), 4500);
+  }
+
+  private applyDeliverySettings(settings: DeliverySettings) {
+    this.deliveryForm.minOrderDelivery = settings.minOrderDelivery;
+    this.deliveryForm.minOrderPickup = settings.minOrderPickup;
+    this.deliveryForm.freeDeliveryFrom = settings.freeDeliveryFrom;
+    this.deliveryForm.prepMinMinutes = settings.prepMinMinutes;
+    this.deliveryForm.prepMaxMinutes = settings.prepMaxMinutes;
+    this.deliveryForm.extraDelayMinutes = settings.extraDelayMinutes;
+    this.deliveryForm.ordersPaused = settings.ordersPaused;
+    this.deliveryForm.pauseMessage = settings.pauseMessage || '';
+    this.deliveryForm.timezone = settings.timezone || 'America/Bogota';
+    this.deliveryForm.allowScheduledOrders = settings.allowScheduledOrders;
+    this.deliveryForm.deliveryMode = settings.deliveryMode || 'barrio';
+
+    const text: Record<number, string> = {};
+    for (const entry of settings.schedule || []) {
+      text[entry.day] = (entry.ranges || [])
+        .map((range) => `${range.open}-${range.close}`)
+        .join(', ');
+    }
+    this.scheduleText.set(text);
+    this.closedDatesText.set((settings.closedDates || []).join(', '));
+  }
+
+  private readSchedule(): DeliveryDaySchedule[] | null {
+    const result: DeliveryDaySchedule[] = [];
+
+    for (let day = 0; day <= 6; day += 1) {
+      const raw = this.scheduleFor(day);
+      const ranges: DeliveryDaySchedule['ranges'] = [];
+
+      if (raw.trim()) {
+        for (const chunk of raw.split(',')) {
+          const match = /^\s*([01]\d|2[0-3]):([0-5]\d)\s*-\s*([01]\d|2[0-3]):([0-5]\d)\s*$/.exec(
+            chunk,
+          );
+
+          if (!match) return null;
+
+          const open = `${match[1]}:${match[2]}`;
+          const close = `${match[3]}:${match[4]}`;
+
+          if (close <= open) return null;
+
+          ranges.push({ open, close });
+        }
+      }
+
+      result.push({ day, ranges });
+    }
+
+    return result;
   }
 
   private buildCustomizationGroups(): ProductCustomizationGroup[] {
