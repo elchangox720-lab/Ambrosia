@@ -100,6 +100,9 @@ interface SavedCustomer {
                 <div class="pickup-info">
                   <strong>{{ config()?.restaurant?.name || restaurant.name }}</strong>
                   <span>{{ config()?.restaurant?.address || restaurant.address }}</span>
+                  @if (pickupScheduleLabel()) {
+                    <span>{{ pickupScheduleLabel() }}</span>
+                  }
                   <span>Tiempo estimado de preparación: {{ estimatedLabel() }}</span>
                 </div>
               }
@@ -541,6 +544,23 @@ export class CheckoutComponent implements OnInit {
     if (!zone) return `${prepMin}-${prepMax} min`;
 
     return `${prepMin + zone.minMinutes}-${prepMax + zone.maxMinutes} min`;
+  }
+
+  protected pickupScheduleLabel(): string {
+    const settings = this.settings();
+    if (!settings?.schedule?.length) return '';
+
+    const weekday = new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      timeZone: settings.timezone || 'America/Bogota',
+    }).format(new Date());
+    const dayIndex: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const today = settings.schedule.find((item) => item.day === dayIndex[weekday]);
+
+    if (!today?.ranges?.length) return 'Horario: hoy cerrado.';
+
+    const ranges = today.ranges.map((range) => `${range.open} - ${range.close}`).join(', ');
+    return `Horario: hoy ${ranges}.`;
   }
 
   protected canSubmit(): boolean {
