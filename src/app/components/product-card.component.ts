@@ -176,7 +176,12 @@ export class ProductCardComponent {
       .map((group) => ({
         ...group,
         maxSelections: Math.max(0, Number(group.maxSelections) || 0),
-        options: (group.options ?? []).filter((option) => option.available !== false),
+        options: (group.options ?? []).filter(
+          (option) =>
+            option.available !== false &&
+            option.extraActive !== false &&
+            option.extraSoldOut !== true,
+        ),
       }))
       .filter((group) => group.options.length > 0),
   );

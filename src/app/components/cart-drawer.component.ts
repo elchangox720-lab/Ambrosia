@@ -1,6 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { CartService } from '../core/cart.service';
+import { customizationSummary } from '../core/customization';
 import { fallbackImage } from '../core/image.util';
+import { ItemCustomization } from '../core/models';
 import { RESTAURANT } from '../core/restaurant';
 import { UiService } from '../core/ui.service';
 import { CopPipe } from '../shared/cop.pipe';
@@ -46,16 +48,7 @@ import { CopPipe } from '../shared/cop.pipe';
                   <strong>{{ item.product.name }}</strong>
                   <span class="cart-item-price">{{ item.unitPrice | cop }} c/u</span>
                   @if (item.customizations.length) {
-                    <ul class="cart-item-customizations">
-                      @for (customization of item.customizations; track $index) {
-                        <li>
-                          {{ customization.groupName }}: {{ customization.name }}
-                          @if (customization.price > 0) {
-                            <b>+ {{ customization.price | cop }}</b>
-                          }
-                        </li>
-                      }
-                    </ul>
+                    <span class="cart-item-notes">{{ summary(item.customizations) }}</span>
                   }
                   @if (item.notes) {
                     <span class="cart-item-notes">{{ item.notes }}</span>
@@ -114,6 +107,10 @@ export class CartDrawerComponent {
   readonly cart = inject(CartService);
   readonly ui = inject(UiService);
   readonly deliveryFee = RESTAURANT.deliveryFee;
+
+  summary(customizations: ItemCustomization[]): string {
+    return customizationSummary(customizations);
+  }
 
   onImgError(event: Event, emoji: string): void {
     (event.target as HTMLImageElement).src = fallbackImage(emoji);

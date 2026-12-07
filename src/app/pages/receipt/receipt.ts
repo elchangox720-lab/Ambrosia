@@ -1,7 +1,8 @@
 import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
-import { Receipt, ReceiptStatus } from '../../core/models';
+import { customizationSummary } from '../../core/customization';
+import { ItemCustomization, Receipt, ReceiptStatus } from '../../core/models';
 import { ReceiptService } from '../../core/receipt.service';
 import { CopPipe } from '../../shared/cop.pipe';
 
@@ -73,6 +74,10 @@ export class ReceiptPage implements OnInit {
       month: 'short',
       year: 'numeric',
     }).format(new Date(value));
+  }
+
+  protected summary(customizations?: ItemCustomization[]): string {
+    return customizationSummary(customizations);
   }
 
   protected statusLabel(status: ReceiptStatus): string {

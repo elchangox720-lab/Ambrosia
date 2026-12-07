@@ -4,8 +4,9 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { CartService } from '../core/cart.service';
+import { customizationSummary } from '../core/customization';
 import { getApiError } from '../core/error.util';
-import { CustomerOrder, PaymentMethod } from '../core/models';
+import { CustomerOrder, ItemCustomization, PaymentMethod } from '../core/models';
 import { OrderService } from '../core/order.service';
 import { RESTAURANT } from '../core/restaurant';
 import { ToastService } from '../core/toast.service';
@@ -140,13 +141,8 @@ import { CopPipe } from '../shared/cop.pipe';
                 <li>
                   <span>
                     {{ item.qty }}× {{ item.product.name }}
-                    @for (customization of item.customizations; track $index) {
-                      <small class="item-note">
-                        {{ customization.groupName }}: {{ customization.name }}
-                        @if (customization.price > 0) {
-                          (+ {{ customization.price | cop }})
-                        }
-                      </small>
+                    @if (item.customizations.length) {
+                      <small class="item-note">{{ summary(item.customizations) }}</small>
                     }
                     @if (item.notes) {
                       <small class="item-note">{{ item.notes }}</small>
@@ -198,6 +194,10 @@ export class CheckoutComponent {
 
   get total(): number {
     return this.cart.subtotal() + this.deliveryFee;
+  }
+
+  summary(customizations: ItemCustomization[]): string {
+    return customizationSummary(customizations);
   }
 
   close(): void {

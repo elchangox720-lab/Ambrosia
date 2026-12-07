@@ -221,13 +221,8 @@
                       @if (item.description) {
                         <span class="item-description">{{ item.description }}</span>
                       }
-                      @for (customization of item.customizations ?? []; track $index) {
-                        <span class="item-customization">
-                          {{ customization.groupName }}: {{ customization.name }}
-                          @if (customization.price > 0) {
-                            (+ {{ customization.price | cop }})
-                          }
-                        </span>
+                      @if (item.customizations?.length) {
+                        <span class="item-customization">{{ summary(item.customizations) }}</span>
                       }
                       @if (item.notes) {
                         <span class="item-notes">Nota: {{ item.notes }}</span>

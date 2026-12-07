@@ -1011,6 +1011,110 @@ select.field-input {
   }
 }
 
+.extras-card {
+  margin-bottom: 1.4rem;
+  padding: 1.4rem;
+}
+
+.library-count {
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.extras-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(110px, 0.5fr) minmax(130px, 0.5fr) auto;
+  gap: 0.8rem;
+  align-items: end;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.extras-form .field {
+  margin-bottom: 0;
+}
+
+.extras-form .admin-btn {
+  min-height: 44px;
+}
+
+.extras-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.extra-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.extra-item--off {
+  opacity: 0.55;
+}
+
+.extra-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 120px;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.extra-price-input,
+.extra-kind-input {
+  min-width: 0;
+}
+
+.extra-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.extra-actions .check {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.customizer-library {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.7rem;
+  padding: 0.65rem;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+.customizer-library .field-input {
+  min-width: 0;
+}
+
+.customizer-library .admin-btn {
+  flex: 0 0 auto;
+}
+
+.library-badge {
+  margin-left: 0.4rem;
+  color: var(--orange);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 @media (max-width: 1020px) {
   .admin-grid {
     grid-template-columns: 1fr;
@@ -1066,6 +1170,28 @@ select.field-input {
 
   .customizer-option-row .icon-btn {
     justify-self: end;
+  }
+
+  .extras-form {
+    grid-template-columns: 1fr;
+  }
+
+  .extra-item {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .extra-main {
+    grid-template-columns: 1fr 110px;
+  }
+
+  .extra-main .extra-kind-input {
+    grid-column: 1 / -1;
+  }
+
+  .customizer-library {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .customizer-available,

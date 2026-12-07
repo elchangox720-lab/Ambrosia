@@ -6,10 +6,13 @@ import { getApiError } from '../../core/error.util';
 import {
   Category,
   CustomizationType,
+  Extra,
+  ExtraKind,
   Product,
   ProductCustomizationGroup,
   ProductCustomizationOption,
 } from '../../core/models';
+import { ExtraPayload, ExtraService } from '../../core/extra.service';
 import { ALLERGENS, DIETARY } from '../../core/product-attributes';
 import { ProductPayload, ProductService } from '../../core/product.service';
 import { CopPipe } from '../../shared/cop.pipe';
@@ -35,6 +38,7 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 export class Admin implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly productService = inject(ProductService);
+  private readonly extraService = inject(ExtraService);
   protected readonly auth = inject(AuthService);
   private readonly imageInput = viewChild<ElementRef<HTMLInputElement>>('imageInput');
 
@@ -57,10 +61,22 @@ export class Admin implements OnInit {
   protected readonly customizationCount = computed(() =>
     this.customizationGroups().reduce((sum, group) => sum + group.options.length, 0),
   );
+  protected readonly extras = signal<Extra[]>([]);
+  protected readonly extrasLoading = signal(true);
+  protected readonly extraSaving = signal(false);
+  protected readonly libraryExtras = computed(() =>
+    this.extras().filter((extra) => extra.active && !extra.soldOut),
+  );
   protected readonly allergens = ALLERGENS;
   protected readonly dietary = DIETARY;
   protected readonly selectedAllergens = signal<string[]>([]);
   protected readonly selectedDietary = signal<string[]>([]);
+  protected readonly librarySelection: Record<string, string> = {};
+  protected newExtra = {
+    name: '',
+    price: 0,
+    kind: 'extra' as ExtraKind,
+  };
 
   protected readonly form = this.fb.group({
     name: this.fb.nonNullable.control('', [
@@ -93,6 +109,22 @@ export class Admin implements OnInit {
     });
 
     this.loadProducts();
+    this.loadExtras();
+  }
+
+  protected loadExtras() {
+    this.extrasLoading.set(true);
+
+    this.extraService.listAdmin().subscribe({
+      next: (items) => {
+        this.extras.set(items);
+        this.extrasLoading.set(false);
+      },
+      error: (error) => {
+        this.extrasLoading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
   }
 
   protected loadProducts() {
@@ -108,6 +140,129 @@ export class Admin implements OnInit {
         this.showNotice('error', getApiError(error));
       },
     });
+  }
+
+  protected createExtra() {
+    const name = this.newExtra.name.trim();
+
+    if (name.length < 2) {
+      this.showNotice('error', 'El nombre del extra debe tener al menos 2 caracteres');
+      return;
+    }
+
+    const payload: ExtraPayload = {
+      name,
+      price: Math.max(0, Math.round(Number(this.newExtra.price) || 0)),
+      kind: this.newExtra.kind,
+      active: true,
+      soldOut: false,
+    };
+
+    this.extraSaving.set(true);
+
+    this.extraService.create(payload).subscribe({
+      next: (response) => {
+        this.extraSaving.set(false);
+        this.newExtra = { name: '', price: 0, kind: 'extra' };
+        this.showNotice('success', response.message);
+        this.loadExtras();
+        this.loadProducts();
+      },
+      error: (error) => {
+        this.extraSaving.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected saveExtra(extra: Extra) {
+    const name = extra.name.trim();
+
+    if (name.length < 2) {
+      this.showNotice('error', 'El nombre del extra debe tener al menos 2 caracteres');
+      return;
+    }
+
+    this.extraSaving.set(true);
+
+    this.extraService
+      .update(extra.id, {
+        name,
+        price: Math.max(0, Math.round(Number(extra.price) || 0)),
+        kind: extra.kind,
+        active: extra.active,
+        soldOut: extra.soldOut,
+      })
+      .subscribe({
+        next: (response) => {
+          this.extraSaving.set(false);
+          this.showNotice('success', response.message);
+          this.loadExtras();
+          this.loadProducts();
+        },
+        error: (error) => {
+          this.extraSaving.set(false);
+          this.showNotice('error', getApiError(error));
+        },
+      });
+  }
+
+  protected toggleExtraActive(extra: Extra) {
+    extra.active = !extra.active;
+    this.saveExtra(extra);
+  }
+
+  protected toggleExtraSoldOut(extra: Extra) {
+    extra.soldOut = !extra.soldOut;
+    this.saveExtra(extra);
+  }
+
+  protected setLibrarySelection(groupId: string, extraId: string) {
+    this.librarySelection[groupId] = extraId;
+  }
+
+  protected addExtraFromLibrary(groupIndex: number) {
+    const group = this.customizationGroups()[groupIndex];
+
+    if (!group) return;
+
+    const extraId = this.librarySelection[group.id];
+    const extra = this.extras().find((item) => item.id === extraId);
+
+    if (!extra) {
+      this.showNotice('error', 'Selecciona un extra de la biblioteca');
+      return;
+    }
+
+    if (group.options.some((option) => option.extraId === extra.id)) {
+      this.showNotice('error', 'Ese extra ya está agregado a este producto');
+      return;
+    }
+
+    const groups = this.customizationGroups().map((item, index) => {
+      if (index !== groupIndex) return item;
+
+      return {
+        ...item,
+        options: [
+          ...item.options,
+          {
+            id: extra.id,
+            extraId: extra.id,
+            name: extra.name,
+            price: extra.price,
+            available: extra.active && !extra.soldOut,
+          },
+        ],
+      };
+    });
+
+    this.librarySelection[group.id] = '';
+    this.customizationGroups.set(groups);
+  }
+
+  protected isLibraryOption(option: ProductCustomizationOption): boolean {
+    return Boolean(option.extraId);
   }
 
   protected onFileSelected(event: Event) {
@@ -470,6 +625,7 @@ export class Admin implements OnInit {
             name: optionName,
             price: Math.max(0, Math.round(Number(option.price) || 0)),
             available: option.available !== false,
+            ...(option.extraId ? { extraId: option.extraId } : {}),
           };
         })
         .filter((option): option is ProductCustomizationOption => Boolean(option));

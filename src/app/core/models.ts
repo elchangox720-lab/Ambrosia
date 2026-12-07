@@ -19,6 +19,20 @@ export interface ProductCustomizationOption {
   name: string;
   price: number;
   available: boolean;
+  extraId?: string;
+  extraActive?: boolean;
+  extraSoldOut?: boolean;
+}
+
+export type ExtraKind = 'extra' | 'sauce';
+
+export interface Extra {
+  id: string;
+  name: string;
+  price: number;
+  kind: ExtraKind;
+  active: boolean;
+  soldOut: boolean;
 }
 
 export interface ProductCustomizationGroup {

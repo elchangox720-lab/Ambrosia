@@ -55,8 +55,7 @@ describe('whatsapp', () => {
     expect(message).toContain('NUEVO PEDIDO - AMBROSIA');
     expect(message).toContain('Ana');
     expect(message).toContain('2 x Clásica Ambrosia');
-    expect(message).toContain('Ingredientes: Sin cebolla');
-    expect(message).toContain('Adicionales: Queso extra');
+    expect(message).toContain('sin cebolla, + Queso extra');
     expect(message).toContain('Nota: Sin cebolla');
     expect(message).toContain('1 x Gaseosa');
     expect(message).toContain('Calle 1 #2-3');

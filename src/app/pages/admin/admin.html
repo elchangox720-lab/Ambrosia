@@ -111,6 +111,140 @@
       </div>
     </section>
 
+    <section class="card extras-card">
+      <div class="card-head">
+        <div>
+          <h2>Biblioteca de extras</h2>
+          <p>
+            Crea un extra una sola vez y reutilízalo en varios productos. Si lo marcas como
+            agotado, dejará de aparecer en todos los productos.
+          </p>
+        </div>
+        <span class="library-count">{{ extras().length }} extras</span>
+      </div>
+
+      <form class="extras-form" (ngSubmit)="createExtra()">
+        <div class="field">
+          <label class="field-label" for="new-extra-name">Nombre del extra</label>
+          <input
+            id="new-extra-name"
+            class="field-input"
+            type="text"
+            maxlength="80"
+            placeholder="Ej. Salsa rosada, Queso extra"
+            [(ngModel)]="newExtra.name"
+            name="newExtraName"
+          />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="new-extra-price">Precio</label>
+          <input
+            id="new-extra-price"
+            class="field-input"
+            type="number"
+            min="0"
+            step="100"
+            [(ngModel)]="newExtra.price"
+            name="newExtraPrice"
+          />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="new-extra-kind">Tipo</label>
+          <select
+            id="new-extra-kind"
+            class="field-input"
+            [(ngModel)]="newExtra.kind"
+            name="newExtraKind"
+          >
+            <option value="extra">Extra</option>
+            <option value="sauce">Salsa</option>
+          </select>
+        </div>
+
+        <button class="admin-btn admin-btn--primary" type="submit" [disabled]="extraSaving()">
+          @if (extraSaving()) {
+            <span class="admin-spinner"></span>
+            Guardando...
+          } @else {
+            Crear extra
+          }
+        </button>
+      </form>
+
+      @if (extrasLoading()) {
+        <div class="loading-state">
+          <span class="admin-spinner"></span>
+          <span>Cargando extras...</span>
+        </div>
+      } @else if (extras().length === 0) {
+        <p class="form-hint">Aún no hay extras en la biblioteca.</p>
+      } @else {
+        <ul class="extras-list">
+          @for (extra of extras(); track extra.id) {
+            <li class="extra-item" [class.extra-item--off]="!extra.active">
+              <div class="extra-main">
+                <input
+                  class="field-input"
+                  type="text"
+                  maxlength="80"
+                  aria-label="Nombre del extra"
+                  [(ngModel)]="extra.name"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+                <input
+                  class="field-input extra-price-input"
+                  type="number"
+                  min="0"
+                  step="100"
+                  aria-label="Precio del extra"
+                  [(ngModel)]="extra.price"
+                  [ngModelOptions]="{ standalone: true }"
+                />
+                <select
+                  class="field-input extra-kind-input"
+                  aria-label="Tipo de extra"
+                  [(ngModel)]="extra.kind"
+                  [ngModelOptions]="{ standalone: true }"
+                >
+                  <option value="extra">Extra</option>
+                  <option value="sauce">Salsa</option>
+                </select>
+              </div>
+
+              <div class="extra-actions">
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="extra.active"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                  <span>Activo</span>
+                </label>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="extra.soldOut"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                  <span>Agotado</span>
+                </label>
+                <button
+                  class="admin-btn admin-btn--soft admin-btn--sm"
+                  type="button"
+                  (click)="saveExtra(extra)"
+                  [disabled]="extraSaving()"
+                >
+                  Guardar
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
     <div class="admin-grid">
       <section class="card form-card" id="product-form">
         <div class="card-head">
@@ -438,16 +572,49 @@
                     </button>
                   </div>
 
+                  <div class="customizer-library">
+                    <select
+                      class="field-input"
+                      aria-label="Extras de la biblioteca"
+                      [ngModel]="librarySelection[group.id] || ''"
+                      (ngModelChange)="setLibrarySelection(group.id, $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                    >
+                      <option value="">Elegir extra de la biblioteca...</option>
+                      @for (extra of libraryExtras(); track extra.id) {
+                        <option [value]="extra.id">
+                          {{ extra.name }} - {{ extra.price | cop }}
+                        </option>
+                      }
+                    </select>
+                    <button
+                      class="admin-btn admin-btn--soft admin-btn--sm"
+                      type="button"
+                      (click)="addExtraFromLibrary(gi)"
+                    >
+                      + Biblioteca
+                    </button>
+                  </div>
+
                   @for (option of group.options; track option.id; let oi = $index) {
                     <div class="customizer-option-row">
                       <label class="customizer-option-field">
-                        <span>Nombre</span>
+                        <span>
+                          Nombre
+                          @if (isLibraryOption(option)) {
+                            <b class="library-badge">Biblioteca</b>
+                          }
+                          @if (option.extraSoldOut) {
+                            <b class="library-badge">Agotado</b>
+                          }
+                        </span>
                         <input
                           class="field-input"
                           type="text"
                           maxlength="80"
                           placeholder="Ej. Sin cebolla, Queso extra, Coca-Cola"
                           [(ngModel)]="option.name"
+                          [disabled]="isLibraryOption(option)"
                           [ngModelOptions]="{ standalone: true }"
                         />
                       </label>
@@ -460,6 +627,7 @@
                           min="0"
                           step="100"
                           [(ngModel)]="option.price"
+                          [disabled]="isLibraryOption(option)"
                           [ngModelOptions]="{ standalone: true }"
                         />
                       </label>

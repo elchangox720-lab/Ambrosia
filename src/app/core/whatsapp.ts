@@ -1,3 +1,4 @@
+import { customizationSummary } from './customization';
 import { CustomerOrder } from './models';
 
 export function formatCOP(value: number): string {
@@ -23,10 +24,8 @@ export function buildWhatsAppMessage(order: CustomerOrder, restaurantName: strin
   lines.push('*Productos:*');
   for (const item of order.items) {
     lines.push(`• ${item.qty} x ${item.name} — ${formatCOP(item.price * item.qty)}`);
-    for (const customization of item.customizations ?? []) {
-      const extra = customization.price > 0 ? ` (+ ${formatCOP(customization.price)})` : '';
-      lines.push(`   ${customization.groupName}: ${customization.name}${extra}`);
-    }
+    const modifications = customizationSummary(item.customizations);
+    if (modifications) lines.push(`   ${modifications}`);
     if (item.notes) lines.push(`   Nota: ${item.notes}`);
   }
   lines.push('');
