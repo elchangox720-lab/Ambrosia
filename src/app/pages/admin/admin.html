@@ -1,40 +1,30 @@
 <div class="admin-shell">
-  <header class="topbar">
-    <div class="topbar__inner">
-      <a class="brand" href="/">
-        <img class="brand-logo" src="ambrosia-logo.jpg" alt="Ambrosia" width="44" height="44" />
-        <span class="brand-copy">
-          <strong>Ambrosia</strong>
-          <small>Panel de administración</small>
-        </span>
-      </a>
-
-      <div class="topbar__actions">
-        <div class="user-chip">
-          <span class="user-avatar">{{ auth.user()?.name?.charAt(0) || 'A' }}</span>
-          <span class="user-copy">
-            <strong>{{ auth.user()?.name || 'Administrador' }}</strong>
-            <small>{{ auth.user()?.email || '' }}</small>
-          </span>
-        </div>
-        <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="logout()">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M10 17l5-5-5-5" />
-            <path d="M15 12H3" />
-            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
-          </svg>
-          Cerrar sesión
-        </button>
-      </div>
-    </div>
+  <header class="admin-topbar">
+    <button
+      class="admin-menu"
+      type="button"
+      (click)="toggleSidebar()"
+      aria-label="Abrir menú del panel"
+      [attr.aria-expanded]="sidebarOpen()"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 6h16" />
+        <path d="M4 12h16" />
+        <path d="M4 18h16" />
+      </svg>
+    </button>
+    <a class="admin-mobile-brand" href="/">
+      <img src="ambrosia-logo.jpg" alt="" width="30" height="30" />
+      <span>Ambrosia</span>
+    </a>
+    <span class="admin-mobile-user">{{ auth.user()?.name?.charAt(0) || 'A' }}</span>
   </header>
 
   <main class="admin-main">
@@ -97,10 +87,579 @@
       </div>
     }
 
-    <section class="page-heading">
-      <div>
-        <p class="eyebrow">Catálogo</p>
-        <h1>Productos</h1>
+    <div class="admin-layout">
+      <aside class="admin-nav" [class.is-open]="sidebarOpen()" aria-label="Secciones del panel">
+        <a class="admin-nav__brand" href="/">
+          <img src="ambrosia-logo.jpg" alt="Ambrosia" width="42" height="42" />
+          <span>
+            <strong>Ambrosia</strong>
+            <small>Administración</small>
+          </span>
+        </a>
+
+        <nav class="admin-nav__menu">
+          <p class="admin-nav__label">Menú principal</p>
+          @for (item of navigation; track item.id) {
+            <button
+              class="admin-nav__item"
+              type="button"
+              [class.is-active]="activeSection() === item.id"
+              (click)="goTo(item.id)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                @for (path of item.paths; track $index) {
+                  <path [attr.d]="path" />
+                }
+              </svg>
+              <span>{{ item.label }}</span>
+            </button>
+          }
+        </nav>
+
+        <div class="admin-nav__profile">
+          <span class="admin-nav__avatar">{{ auth.user()?.name?.charAt(0) || 'A' }}</span>
+          <span class="admin-nav__profile-copy">
+            <strong>{{ auth.user()?.name || 'Administrador' }}</strong>
+            <small>Administrador</small>
+          </span>
+          <button
+            class="admin-nav__logout"
+            type="button"
+            (click)="logout()"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M10 17l5-5-5-5" />
+              <path d="M15 12H3" />
+              <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+            </svg>
+          </button>
+        </div>
+      </aside>
+      <button
+        class="admin-nav-backdrop"
+        type="button"
+        (click)="toggleSidebar()"
+        aria-label="Cerrar menú"
+        [class.is-open]="sidebarOpen()"
+      ></button>
+
+      <div class="admin-content">
+        @if (activeSection() === 'panel') {
+          <section class="panel-welcome">
+            <div class="panel-welcome__copy">
+              <p class="eyebrow">Panel de control</p>
+              <h1>¡Hola, {{ auth.user()?.name || 'Administrador' }}!</h1>
+              <p class="page-heading__subtitle">
+                Este es el resumen de Ambrosia hoy. Revisa tus ventas, pedidos y alertas de inventario.
+              </p>
+            </div>
+            <div class="quick-actions" aria-label="Acciones rápidas">
+              <button type="button" class="quick-action" (click)="quickAction('venta')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14" /><path d="M5 12h14" />
+                </svg>
+                <span>Nueva venta</span>
+              </button>
+              <button type="button" class="quick-action" (click)="quickAction('pedido')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 2h12v20l-3-2-3 2-3-2-3 2Z" /><path d="M9 7h6" /><path d="M9 11h6" />
+                </svg>
+                <span>Nuevo pedido</span>
+              </button>
+              <button type="button" class="quick-action" (click)="quickAction('producto')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" /><path d="m4 7.5 8 4.5 8-4.5" /><path d="M12 12v9" />
+                </svg>
+                <span>Nuevo producto</span>
+              </button>
+            </div>
+          </section>
+
+          @if (overviewLoading()) {
+            <div class="loading-state"><span class="admin-spinner"></span><span>Cargando resumen...</span></div>
+          } @else if (overview(); as data) {
+            <section class="stat-grid" aria-label="Indicadores del negocio">
+              <button type="button" class="stat-card" (click)="goTo('clientes')">
+                <span class="stat-card__label">Clientes registrados</span>
+                <strong>{{ data.metrics.registeredCustomers }}</strong>
+                <small>{{ data.metrics.customersTotal }} clientes totales</small>
+                <span class="stat-card__link">Ver clientes</span>
+              </button>
+
+              <button type="button" class="stat-card" (click)="goTo('productos')">
+                <span class="stat-card__label">Productos activos</span>
+                <strong>{{ data.metrics.activeProducts }}</strong>
+                <small>Disponibles en el menú</small>
+                <span class="stat-card__link">Ver productos</span>
+              </button>
+
+              <button type="button" class="stat-card" [class.stat-card--warning]="data.metrics.lowStock > 0" (click)="goTo('inventario')">
+                <span class="stat-card__label">Stock bajo</span>
+                <strong>{{ data.metrics.lowStock }}</strong>
+                <small>Productos por revisar</small>
+                <span class="stat-card__link">Revisar inventario</span>
+              </button>
+
+              <button type="button" class="stat-card" (click)="goTo('ventas')">
+                <span class="stat-card__label">Ventas del día</span>
+                <strong>{{ data.metrics.salesToday | cop }}</strong>
+                <small>{{ data.metrics.receiptsToday }} ventas registradas</small>
+                <span class="stat-card__link">Ver ventas</span>
+              </button>
+
+              <button type="button" class="stat-card" (click)="goTo('ventas')">
+                <span class="stat-card__label">Ventas del mes</span>
+                <strong>{{ data.metrics.salesMonth | cop }}</strong>
+                <small>{{ data.metrics.salesMonthCount }} ventas registradas</small>
+                <span class="stat-card__link">Ver ventas</span>
+              </button>
+
+              <button type="button" class="stat-card" (click)="goTo('ventas')">
+                <span class="stat-card__label">Ticket promedio</span>
+                <strong>{{ data.metrics.averageTicket | cop }}</strong>
+                <small>Promedio de ventas de hoy</small>
+                <span class="stat-card__link">Ver ventas</span>
+              </button>
+
+              <button type="button" class="stat-card" (click)="goTo('pedidos')">
+                <span class="stat-card__label">Pedidos pendientes</span>
+                <strong>{{ data.metrics.pendingOrders }}</strong>
+                <small>Esperando confirmación</small>
+                <span class="stat-card__link">Gestionar pedidos</span>
+              </button>
+
+              <button type="button" class="stat-card" (click)="goTo('pedidos')">
+                <span class="stat-card__label">Pedidos en preparación</span>
+                <strong>{{ data.metrics.preparingOrders }}</strong>
+                <small>En cocina ahora</small>
+                <span class="stat-card__link">Gestionar pedidos</span>
+              </button>
+            </section>
+
+            <div class="panel-lower">
+              <section class="card panel-list-card">
+                <div class="card-head">
+                  <div>
+                    <h2>Últimos pedidos</h2>
+                    <p>Pedidos recientes registrados en el sistema.</p>
+                  </div>
+                  <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="goTo('pedidos')">Ver todos</button>
+                </div>
+                @if (data.recentOrders.length === 0) {
+                  <p class="form-hint">Aún no hay pedidos registrados.</p>
+                } @else {
+                  <div class="panel-orders">
+                    <div class="panel-order-row panel-order-row--head">
+                      <span>Pedido</span><span>Cliente</span><span>Productos</span><span>Total</span><span>Estado</span>
+                    </div>
+                    @for (order of data.recentOrders; track order._id) {
+                      <button type="button" class="panel-order-row" (click)="goTo('pedidos')">
+                        <span class="panel-order-row__id">
+                          <strong>{{ order.receiptNumber || 'Pedido' }}</strong>
+                          <small>{{ formatOrderDate(order.createdAt) }}</small>
+                        </span>
+                        <span class="panel-order-row__customer">
+                          <strong>{{ order.customerName }}</strong>
+                          <small>{{ order.phone }}</small>
+                        </span>
+                        <span class="panel-order-row__products">{{ orderProducts(order) }}</span>
+                        <strong class="panel-order-row__total">{{ order.total | cop }}</strong>
+                        <span [class]="orderStatusClass(order.status)">{{ orderStatusLabel(order.status) }}</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </section>
+
+              <section class="card panel-list-card">
+                <div class="card-head">
+                  <div>
+                    <h2>Productos con stock bajo</h2>
+                    <p>Artículos que necesitan reposición.</p>
+                  </div>
+                  <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="goTo('inventario')">Ver inventario</button>
+                </div>
+                @if (data.lowStock.length === 0) {
+                  <p class="form-hint">No hay alertas de inventario.</p>
+                } @else {
+                  <div class="stock-list">
+                    @for (item of data.lowStock; track item.id) {
+                      <button type="button" class="stock-row" (click)="goTo('inventario')">
+                        <span class="stock-row__mark" [class.stock-row__mark--out]="item.stock <= 0">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 9v4" /><path d="M12 17h.01" /><circle cx="12" cy="12" r="9" />
+                          </svg>
+                        </span>
+                        <span class="stock-row__copy">
+                          <strong>{{ item.name }}</strong>
+                          <small>{{ item.category }}</small>
+                        </span>
+                        <span class="stock-row__qty">{{ item.stock }} uds.</span>
+                        <span class="stock-badge" [class.stock-badge--out]="item.stock <= 0" [class.stock-badge--low]="item.stock > 0">
+                          {{ item.stock <= 0 ? 'Agotado' : 'Stock bajo' }}
+                        </span>
+                      </button>
+                    }
+                  </div>
+                }
+              </section>
+            </div>
+          }
+        }
+
+        @if (activeSection() === 'clientes') {
+          <section class="page-heading">
+            <div>
+              <p class="eyebrow">Relación con clientes</p>
+              <h1>Clientes</h1>
+              <p class="page-heading__subtitle">
+                Consulta quiénes compran, cuánto han gastado y cuál fue su último pedido.
+              </p>
+            </div>
+            <div class="stat-card">
+              <strong>{{ registeredCustomers() }}</strong>
+              <span>cuentas registradas</span>
+            </div>
+          </section>
+
+          <section class="card table-card">
+            <div class="table-toolbar">
+              <input class="field-input" type="search" placeholder="Buscar por nombre o teléfono..." [ngModel]="customerSearch()" (ngModelChange)="customerSearch.set($event)" (keyup.enter)="loadCustomers()" [ngModelOptions]="{ standalone: true }" />
+              <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="loadCustomers()" [disabled]="customersLoading()">Buscar</button>
+            </div>
+
+            @if (customersLoading()) {
+              <div class="loading-state"><span class="admin-spinner"></span><span>Cargando clientes...</span></div>
+            } @else if (customers().length === 0) {
+              <div class="empty-state"><p>No hay clientes que coincidan con la búsqueda.</p></div>
+            } @else {
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Cliente</th><th>Teléfono</th><th>Pedidos</th><th>Total gastado</th><th>Último pedido</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (customer of customers(); track customer.phoneNormalized) {
+                      <tr>
+                        <td>
+                          <strong>{{ customer.name }}</strong>
+                          <small>{{ customer.lastNeighborhood || 'Sin barrio registrado' }}</small>
+                        </td>
+                        <td>{{ customer.phone }}</td>
+                        <td>{{ customer.orders }}</td>
+                        <td>{{ customer.totalSpent | cop }}</td>
+                        <td>{{ formatOrderDate(customer.lastOrderAt) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
+
+        @if (activeSection() === 'categorias') {
+          <section class="page-heading">
+            <div>
+              <p class="eyebrow">Catálogo</p>
+              <h1>Categorías</h1>
+              <p class="page-heading__subtitle">
+                Revisa cuántos productos tiene cada categoría del menú.
+              </p>
+            </div>
+            <button class="admin-btn admin-btn--soft" type="button" (click)="goTo('productos')">
+              Administrar productos
+            </button>
+          </section>
+
+          <section class="category-grid">
+            @for (category of categoryStats(); track category.id) {
+              <article class="card category-card">
+                <span class="category-card__emoji">{{ category.emoji }}</span>
+                <div class="category-card__copy">
+                  <strong>{{ category.label }}</strong>
+                  <small>{{ category.count }} productos</small>
+                </div>
+                <div class="category-card__meta">
+                  <span>{{ category.active }} activos</span>
+                  <span>Promedio {{ category.average | cop }}</span>
+                </div>
+                <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="goTo('productos')">
+                  Ver productos
+                </button>
+              </article>
+            }
+          </section>
+        }
+
+        @if (activeSection() === 'usuarios') {
+          <section class="page-heading">
+            <div>
+              <p class="eyebrow">Accesos</p>
+              <h1>Usuarios</h1>
+              <p class="page-heading__subtitle">
+                Consulta las cuentas registradas y su nivel de acceso.
+              </p>
+            </div>
+            <div class="stat-card">
+              <strong>{{ users().length }}</strong>
+              <span>{{ users().length === 1 ? 'usuario' : 'usuarios' }}</span>
+            </div>
+          </section>
+
+          <section class="card table-card">
+            <div class="card-head">
+              <div>
+                <h2>Cuentas registradas</h2>
+                <p>Administradores y clientes de Ambrosia.</p>
+              </div>
+              <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="loadUsers()" [disabled]="usersLoading()">
+                Actualizar
+              </button>
+            </div>
+
+            @if (usersLoading()) {
+              <div class="loading-state"><span class="admin-spinner"></span><span>Cargando usuarios...</span></div>
+            } @else if (users().length === 0) {
+              <div class="empty-state"><p>No hay usuarios registrados.</p></div>
+            } @else {
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Registro</th></tr>
+                  </thead>
+                  <tbody>
+                    @for (user of users(); track user.id) {
+                      <tr>
+                        <td><strong>{{ user.name }}</strong></td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.role === 'admin' ? 'Administrador' : 'Cliente' }}</td>
+                        <td>
+                          <span [class]="user.active ? 'status-pill status-pill--entregado' : 'status-pill status-pill--cancelado'">
+                            {{ user.active ? 'Activo' : 'Inactivo' }}
+                          </span>
+                        </td>
+                        <td>{{ formatOrderDate(user.createdAt) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
+
+        @if (activeSection() === 'inventario') {
+          <section class="page-heading">
+            <div>
+              <p class="eyebrow">Disponibilidad</p>
+              <h1>Inventario</h1>
+              <p class="page-heading__subtitle">
+                Activa el control de stock, actualiza existencias y recibe alertas cuando el producto esté por agotarse.
+              </p>
+            </div>
+            <div class="stat-card" [class.stat-card--warning]="inventoryLowStock() > 0">
+              <strong>{{ inventoryLowStock() }}</strong>
+              <span>alertas activas</span>
+            </div>
+          </section>
+
+          <section class="card table-card">
+            <div class="table-toolbar">
+              <p class="table-toolbar__note">El control de stock es independiente del catálogo. Puedes activarlo por producto.</p>
+              <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="loadInventory()" [disabled]="inventoryLoading()">Actualizar</button>
+            </div>
+
+            @if (inventoryLoading()) {
+              <div class="loading-state"><span class="admin-spinner"></span><span>Cargando inventario...</span></div>
+            } @else if (inventory().length === 0) {
+              <div class="empty-state"><p>No hay productos para administrar.</p></div>
+            } @else {
+              <div class="table-wrap">
+                <table class="data-table inventory-table">
+                  <thead>
+                    <tr><th>Producto</th><th>Control</th><th>Stock</th><th>Alerta desde</th><th>Estado</th><th></th></tr>
+                  </thead>
+                  <tbody>
+                    @for (item of inventory(); track item.id) {
+                      <tr>
+                        <td><strong>{{ item.name }}</strong><small>{{ categoryLabel(item.category) }}</small></td>
+                        <td>
+                          <label class="check"><input type="checkbox" [(ngModel)]="item.stockEnabled" [ngModelOptions]="{ standalone: true }" /><span>Activo</span></label>
+                        </td>
+                        <td><input class="field-input table-input" type="number" min="0" step="1" [(ngModel)]="item.stock" [ngModelOptions]="{ standalone: true }" /></td>
+                        <td><input class="field-input table-input" type="number" min="0" step="1" [(ngModel)]="item.lowStockThreshold" [ngModelOptions]="{ standalone: true }" /></td>
+                        <td><span [class]="inventoryStatusClass(item)">{{ item.stockEnabled ? item.status : 'Sin control' }}</span></td>
+                        <td><button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="saveInventory(item)" [disabled]="inventorySaving() === item.id">{{ inventorySaving() === item.id ? 'Guardando...' : 'Guardar' }}</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
+
+        @if (activeSection() === 'ventas') {
+          <section class="page-heading">
+            <div>
+              <p class="eyebrow">Ingresos</p>
+              <h1>Ventas</h1>
+              <p class="page-heading__subtitle">
+                Consulta los recibos emitidos, el estado de pago y el total vendido en un rango de fechas.
+              </p>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="table-toolbar">
+              <input class="field-input" type="date" [ngModel]="salesFrom()" (ngModelChange)="salesFrom.set($event)" [ngModelOptions]="{ standalone: true }" />
+              <input class="field-input" type="date" [ngModel]="salesTo()" (ngModelChange)="salesTo.set($event)" [ngModelOptions]="{ standalone: true }" />
+              <input class="field-input" type="search" placeholder="Buscar recibo, cliente o teléfono..." [ngModel]="salesSearch()" (ngModelChange)="salesSearch.set($event)" (keyup.enter)="loadSales()" [ngModelOptions]="{ standalone: true }" />
+              <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="loadSales()" [disabled]="salesLoading()">Consultar</button>
+            </div>
+
+            @if (salesLoading()) {
+              <div class="loading-state"><span class="admin-spinner"></span><span>Cargando ventas...</span></div>
+            } @else if (sales(); as salesData) {
+              <div class="metric-grid metric-grid--compact">
+                <article class="metric-card metric-card--accent"><span>Total vendido</span><strong>{{ salesData.totals.total | cop }}</strong><small>{{ salesData.totals.count }} recibos</small></article>
+                <article class="metric-card"><span>Ticket promedio</span><strong>{{ salesData.totals.average | cop }}</strong><small>En el rango consultado</small></article>
+                <article class="metric-card"><span>Pagado</span><strong>{{ salesData.totals.paid | cop }}</strong><small>Pagos confirmados</small></article>
+                <article class="metric-card metric-card--warning"><span>Pendiente</span><strong>{{ salesData.totals.pending | cop }}</strong><small>Por confirmar</small></article>
+              </div>
+
+              @if (salesData.sales.length === 0) {
+                <div class="empty-state"><p>No hay ventas en este rango.</p></div>
+              } @else {
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead><tr><th>Recibo</th><th>Cliente</th><th>Tipo</th><th>Pago</th><th>Total</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                      @for (sale of salesData.sales; track sale._id) {
+                        <tr>
+                          <td><strong>{{ sale.number }}</strong><small>{{ sale.pickupCode || '—' }}</small></td>
+                          <td><strong>{{ sale.customerName }}</strong><small>{{ sale.phone }}</small></td>
+                          <td>{{ sale.deliveryType === 'recoger' ? 'Recoger' : 'Domicilio' }}</td>
+                          <td><strong>{{ sale.paymentMethod }}</strong><small>{{ sale.paymentStatus }}</small></td>
+                          <td>{{ sale.total | cop }}</td>
+                          <td>{{ formatOrderDate(sale.issuedAt) }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+          </section>
+        }
+
+        @if (activeSection() === 'reportes') {
+          <section class="page-heading">
+            <div>
+              <p class="eyebrow">Analítica</p>
+              <h1>Reportes</h1>
+              <p class="page-heading__subtitle">
+                Revisa el comportamiento de las ventas, los productos más pedidos y los medios de pago.
+              </p>
+            </div>
+            <select class="field-input" [ngModel]="reportDays()" (ngModelChange)="setReportDays($event)" [ngModelOptions]="{ standalone: true }">
+              <option [ngValue]="7">Últimos 7 días</option>
+              <option [ngValue]="30">Últimos 30 días</option>
+              <option [ngValue]="90">Últimos 90 días</option>
+              <option [ngValue]="365">Último año</option>
+            </select>
+          </section>
+
+          @if (reportLoading()) {
+            <div class="loading-state"><span class="admin-spinner"></span><span>Calculando reportes...</span></div>
+          } @else if (report(); as reportData) {
+            <section class="metric-grid metric-grid--compact">
+              <article class="metric-card metric-card--accent"><span>Ventas totales</span><strong>{{ reportData.totals.total | cop }}</strong><small>{{ reportData.totals.count }} recibos</small></article>
+              <article class="metric-card"><span>Ticket promedio</span><strong>{{ reportData.totals.average | cop }}</strong><small>Promedio del periodo</small></article>
+              <article class="metric-card"><span>Producto más vendido</span><strong class="metric-card__text">{{ reportData.topProducts[0]?.name || 'Sin datos' }}</strong><small>{{ reportData.topProducts[0]?.qty || 0 }} unidades</small></article>
+            </section>
+
+            <div class="dashboard-grid">
+              <section class="card dashboard-card">
+                <div class="card-head"><div><h2>Ventas por día</h2><p>Tendencia del periodo seleccionado.</p></div></div>
+                <div class="report-chart">
+                  @for (point of reportData.series; track point.date) {
+                    <div class="report-chart__bar">
+                      <span [style.height.%]="reportBarHeight(point.total)"></span>
+                      <small>{{ reportDateLabel(point.date) }}</small>
+                    </div>
+                  }
+                </div>
+              </section>
+
+              <section class="card dashboard-card">
+                <div class="card-head"><div><h2>Productos más vendidos</h2><p>Ordenados por unidades.</p></div></div>
+                @if (reportData.topProducts.length === 0) {
+                  <p class="form-hint">Sin ventas en el periodo.</p>
+                } @else {
+                  <ol class="rank-list">
+                    @for (product of reportData.topProducts; track product.name) {
+                      <li><span>{{ product.name }}</span><strong>{{ product.qty }} uds.</strong><small>{{ product.total | cop }}</small></li>
+                    }
+                  </ol>
+                }
+              </section>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="card dashboard-card">
+                <div class="card-head"><div><h2>Medios de pago</h2><p>Distribución de los ingresos.</p></div></div>
+                @if (reportData.paymentMethods.length === 0) {
+                  <p class="form-hint">Sin datos de pago.</p>
+                } @else {
+                  <ul class="breakdown-list">
+                    @for (item of reportData.paymentMethods; track item.name) {
+                      <li><span>{{ item.name }}</span><strong>{{ item.total | cop }}</strong><small>{{ item.count }} pagos</small></li>
+                    }
+                  </ul>
+                }
+              </section>
+
+              <section class="card dashboard-card">
+                <div class="card-head"><div><h2>Tipo de entrega</h2><p>Domicilio frente a recoger.</p></div></div>
+                @if (reportData.deliveryTypes.length === 0) {
+                  <p class="form-hint">Sin datos de entrega.</p>
+                } @else {
+                  <ul class="breakdown-list">
+                    @for (item of reportData.deliveryTypes; track item.name) {
+                      <li><span>{{ item.name }}</span><strong>{{ item.total | cop }}</strong><small>{{ item.count }} pedidos</small></li>
+                    }
+                  </ul>
+                }
+              </section>
+            </div>
+          }
+        }
+
+        @if (activeSection() === 'productos') {
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">Catálogo</p>
+            <h1>Productos</h1>
         <p class="page-heading__subtitle">
           Agrega, edita y elimina los productos que aparecen en el menú de Ambrosia.
         </p>
@@ -110,7 +669,18 @@
         <span>{{ productCount() === 1 ? 'producto' : 'productos' }}</span>
       </div>
     </section>
+        }
 
+    @if (activeSection() === 'configuracion') {
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">Ajustes del negocio</p>
+        <h1>Configuración</h1>
+        <p class="page-heading__subtitle">
+          Controla la entrega, los horarios y la pausa de pedidos.
+        </p>
+      </div>
+    </section>
     <section class="card delivery-card">
       <div class="card-head">
         <div>
@@ -298,66 +868,91 @@
         }
       }
     </section>
+    }
 
-    <section class="card orders-card">
-      <div class="card-head">
-        <div>
-          <h2>Pedidos</h2>
-          <p>Filtra por tipo y busca por código QR, recibo, cliente o teléfono.</p>
-        </div>
-        <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="toggleOrders()" [attr.aria-expanded]="ordersOpen()">
-          {{ ordersOpen() ? 'Ocultar' : 'Ver pedidos' }}
-        </button>
+    @if (activeSection() === 'pedidos') {
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">Operación</p>
+        <h1>Pedidos</h1>
+        <p class="page-heading__subtitle">
+          Consulta los pedidos y actualiza su estado en tiempo real.
+        </p>
       </div>
-
-      @if (ordersOpen()) {
-        <div class="orders-toolbar">
-          <select class="field-input" [ngModel]="ordersFilter()" (ngModelChange)="setOrdersFilter($event)" [ngModelOptions]="{ standalone: true }">
-            <option value="">Todos los pedidos</option>
-            <option value="domicilio">Domicilio</option>
-            <option value="recoger">Recoger</option>
-          </select>
-          <input
-            class="field-input"
-            type="search"
-            placeholder="Buscar código, QR o cliente..."
-            [ngModel]="ordersSearch()"
-            (ngModelChange)="ordersSearch.set($event)"
-            (keyup.enter)="loadOrders()"
-            [ngModelOptions]="{ standalone: true }"
-          />
-          <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="loadOrders()" [disabled]="ordersLoading()">Buscar</button>
-        </div>
-
-        @if (ordersLoading()) {
-          <div class="loading-state"><span class="admin-spinner"></span><span>Cargando pedidos...</span></div>
-        } @else if (deliveryOrders().length === 0) {
-          <div class="empty-state"><p>No hay pedidos con ese filtro.</p></div>
-        } @else {
-          <ul class="orders-list">
-            @for (order of deliveryOrders(); track order._id) {
-              <li class="order-row">
-                <div class="order-row__main">
-                  <strong>{{ order.receiptNumber || order.pickupCode || 'Pedido' }}</strong>
-                  <span>{{ order.customerName }} · {{ order.phone }}</span>
-                  <small>
-                    {{ orderTypeLabel(order) }}
-                    @if (order.neighborhood) { · {{ order.neighborhood }} }
-                    @if (order.pickupCode) { · Código {{ order.pickupCode }} }
-                  </small>
-                </div>
-                <div class="order-row__meta">
-                  <strong>{{ order.total | cop }}</strong>
-                  <span>{{ formatOrderDate(order.createdAt) }}</span>
-                  @if (order.estimatedMin) { <small>{{ order.estimatedMin }}-{{ order.estimatedMax }} min</small> }
-                </div>
-              </li>
-            }
-          </ul>
-        }
-      }
+      <div class="stat-card">
+        <strong>{{ adminOrders().length }}</strong>
+        <span>{{ adminOrders().length === 1 ? 'pedido' : 'pedidos' }}</span>
+      </div>
     </section>
 
+    <section class="card orders-card">
+      <div class="orders-toolbar">
+        <select class="field-input" [ngModel]="ordersFilter()" (ngModelChange)="setOrdersFilter($event)" [ngModelOptions]="{ standalone: true }">
+          <option value="">Todos los estados</option>
+          <option value="pendientes">Pendientes</option>
+          <option value="preparando">En preparación</option>
+          @for (status of orderStatuses; track status.value) {
+            <option [value]="status.value">{{ status.label }}</option>
+          }
+        </select>
+        <input
+          class="field-input"
+          type="search"
+          placeholder="Buscar por recibo, cliente o teléfono..."
+          [ngModel]="ordersSearch()"
+          (ngModelChange)="setOrdersSearch($event)"
+          [ngModelOptions]="{ standalone: true }"
+        />
+        <button class="admin-btn admin-btn--soft admin-btn--sm" type="button" (click)="loadOrders()" [disabled]="ordersLoading()">Actualizar</button>
+      </div>
+
+      @if (ordersLoading()) {
+        <div class="loading-state"><span class="admin-spinner"></span><span>Cargando pedidos...</span></div>
+      } @else if (adminOrders().length === 0) {
+        <div class="empty-state"><p>No hay pedidos con ese filtro.</p></div>
+      } @else {
+        <div class="orders-admin">
+          <div class="order-admin-row order-admin-row--head">
+            <span>Pedido</span><span>Cliente</span><span>Productos</span><span>Total</span><span>Estado</span>
+          </div>
+          @for (order of adminOrders(); track order._id) {
+            <article class="order-admin-row">
+              <div class="order-admin-row__id">
+                <strong>{{ order.receiptNumber || order.pickupCode || 'Pedido' }}</strong>
+                <small>{{ formatOrderDate(order.createdAt) }}</small>
+              </div>
+              <div class="order-admin-row__customer">
+                <strong>{{ order.customerName }}</strong>
+                <small>{{ order.phone }}</small>
+              </div>
+              <div class="order-admin-row__items">{{ orderProducts(order) }}</div>
+              <div class="order-admin-row__total">
+                <strong>{{ order.total | cop }}</strong>
+                <small>{{ orderTypeLabel(order) }}</small>
+              </div>
+              <div class="order-admin-row__status">
+                <span [class]="orderStatusClass(order.status)">{{ orderStatusLabel(order.status) }}</span>
+                <select
+                  class="field-input field-input--sm"
+                  [ngModel]="order.status"
+                  (ngModelChange)="updateOrderStatus(order, $event)"
+                  [disabled]="orderUpdating() === order._id"
+                  [ngModelOptions]="{ standalone: true }"
+                  aria-label="Cambiar estado del pedido"
+                >
+                  @for (status of orderStatuses; track status.value) {
+                    <option [value]="status.value">{{ status.label }}</option>
+                  }
+                </select>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+    }
+
+    @if (activeSection() === 'productos') {
     <section class="card extras-card">
       <div class="card-head">
         <div>
@@ -1149,6 +1744,9 @@
           </ul>
         }
       </section>
+    </div>
+        }
+      </div>
     </div>
   </main>
 

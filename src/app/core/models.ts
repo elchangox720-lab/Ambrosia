@@ -60,6 +60,9 @@ export interface Product {
   description: string;
   price: number;
   oldPrice?: number;
+  stockEnabled?: boolean;
+  stock?: number;
+  lowStockThreshold?: number;
   image: string;
   emoji: string;
   featured?: boolean;

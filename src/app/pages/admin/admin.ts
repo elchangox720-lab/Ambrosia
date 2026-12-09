@@ -1,4 +1,13 @@
-import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../core/auth.service';
 import { CATEGORIES } from '../../core/catalog';
@@ -8,7 +17,6 @@ import {
   CustomizationType,
   DeliveryConfig,
   DeliveryDaySchedule,
-  DeliveryOrderSummary,
   DeliverySettings,
   DeliveryZone,
   Extra,
@@ -17,6 +25,16 @@ import {
   ProductCustomizationGroup,
   ProductCustomizationOption,
 } from '../../core/models';
+import {
+  AdminCustomer,
+  AdminOrder,
+  AdminOverview,
+  AdminReport,
+  AdminSalesResponse,
+  AdminService,
+  AdminUser,
+  InventoryItem,
+} from '../../core/admin.service';
 import { DeliveryService, ZonePayload } from '../../core/delivery.service';
 import { ExtraPayload, ExtraService } from '../../core/extra.service';
 import { optimizeImageFile } from '../../core/image.util';
@@ -25,6 +43,23 @@ import { ProductPayload, ProductService } from '../../core/product.service';
 import { CopPipe } from '../../shared/cop.pipe';
 
 type NoticeType = 'success' | 'error';
+type AdminSection =
+  | 'panel'
+  | 'pedidos'
+  | 'ventas'
+  | 'productos'
+  | 'categorias'
+  | 'inventario'
+  | 'clientes'
+  | 'reportes'
+  | 'usuarios'
+  | 'configuracion';
+
+interface AdminNavItem {
+  id: AdminSection;
+  label: string;
+  paths: string[];
+}
 type FieldName =
   'name' | 'category' | 'description' | 'price' | 'oldPrice' | 'emoji' | 'promoTag' | 'rating';
 
@@ -40,15 +75,115 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
   selector: 'app-admin',
   imports: [ReactiveFormsModule, FormsModule, CopPipe],
   templateUrl: './admin.html',
-  styleUrl: './admin.css',
+  styleUrls: ['./admin.css', './admin-panel.css'],
 })
-export class Admin implements OnInit {
+export class Admin implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly productService = inject(ProductService);
   private readonly extraService = inject(ExtraService);
   private readonly deliveryService = inject(DeliveryService);
+  private readonly adminService = inject(AdminService);
   protected readonly auth = inject(AuthService);
   private readonly imageInput = viewChild<ElementRef<HTMLInputElement>>('imageInput');
+
+  protected readonly navigation: AdminNavItem[] = [
+    {
+      id: 'panel',
+      label: 'Panel',
+      paths: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
+    },
+    {
+      id: 'pedidos',
+      label: 'Pedidos',
+      paths: ['M6 2h12v20l-3-2-3 2-3-2-3 2Z', 'M9 7h6', 'M9 11h6', 'M9 15h4'],
+    },
+    {
+      id: 'ventas',
+      label: 'Ventas',
+      paths: ['M3 17l6-6 4 4 7-8', 'M14 7h6v6'],
+    },
+    {
+      id: 'productos',
+      label: 'Productos',
+      paths: ['M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z', 'm4 7.5 8 4.5 8-4.5', 'M12 12v9'],
+    },
+    {
+      id: 'categorias',
+      label: 'Categorías',
+      paths: ['M20 13 13 20l-9-9V4h7Z', 'M8 8h.01'],
+    },
+    {
+      id: 'inventario',
+      label: 'Inventario',
+      paths: ['M12 3 3 8l9 5 9-5-9-5Z', 'M3 12l9 5 9-5', 'M3 16l9 5 9-5'],
+    },
+    {
+      id: 'clientes',
+      label: 'Clientes',
+      paths: [
+        'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+        'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+        'M22 21v-2a4 4 0 0 0-3-3.87',
+        'M16 3.13a4 4 0 0 1 0 7.75',
+      ],
+    },
+    {
+      id: 'reportes',
+      label: 'Reportes',
+      paths: [
+        'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z',
+        'M14 2v6h6',
+        'M8 17v-3',
+        'M12 17v-6',
+        'M16 17v-2',
+      ],
+    },
+    {
+      id: 'usuarios',
+      label: 'Usuarios',
+      paths: [
+        'M4 5h16v14H4z',
+        'M8 9h8',
+        'M8 13h5',
+        'M17 17h.01',
+      ],
+    },
+    {
+      id: 'configuracion',
+      label: 'Configuración',
+      paths: [
+        'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+        'M12 2v3',
+        'M12 19v3',
+        'M2 12h3',
+        'M19 12h3',
+        'M4.9 4.9 7 7',
+        'M17 17l2.1 2.1',
+        'M19.1 4.9 17 7',
+        'M7 17l-2.1 2.1',
+      ],
+    },
+  ];
+  protected readonly activeSection = signal<AdminSection>('panel');
+  protected readonly sidebarOpen = signal(false);
+  protected readonly overview = signal<AdminOverview | null>(null);
+  protected readonly overviewLoading = signal(true);
+  protected readonly customers = signal<AdminCustomer[]>([]);
+  protected readonly customersLoading = signal(false);
+  protected readonly customerSearch = signal('');
+  protected readonly registeredCustomers = signal(0);
+  protected readonly inventory = signal<InventoryItem[]>([]);
+  protected readonly inventoryLoading = signal(false);
+  protected readonly inventorySaving = signal('');
+  protected readonly inventoryLowStock = signal(0);
+  protected readonly sales = signal<AdminSalesResponse | null>(null);
+  protected readonly salesLoading = signal(false);
+  protected readonly salesFrom = signal(this.defaultRangeStart(30));
+  protected readonly salesTo = signal(this.defaultRangeEnd());
+  protected readonly salesSearch = signal('');
+  protected readonly report = signal<AdminReport | null>(null);
+  protected readonly reportLoading = signal(false);
+  protected readonly reportDays = signal(30);
 
   protected readonly categories = CATEGORIES.filter((item) => item.id !== 'todos');
   protected readonly products = signal<Product[]>([]);
@@ -66,6 +201,24 @@ export class Admin implements OnInit {
   protected readonly deleteLoading = signal(false);
   protected readonly isEditing = computed(() => Boolean(this.editingId()));
   protected readonly productCount = computed(() => this.products().length);
+  protected readonly categoryStats = computed(() =>
+    this.categories.map((category) => {
+      const items = this.products().filter((product) => product.category === category.id);
+      const active = items.filter(
+        (product) => !product.stockEnabled || Number(product.stock ?? 0) > 0,
+      );
+      const average = items.length
+        ? Math.round(items.reduce((sum, product) => sum + product.price, 0) / items.length)
+        : 0;
+
+      return {
+        ...category,
+        count: items.length,
+        active: active.length,
+        average,
+      };
+    }),
+  );
   protected readonly customizationGroups = signal<ProductCustomizationGroup[]>([]);
   protected readonly customizationCount = computed(() =>
     this.customizationGroups().reduce((sum, group) => sum + group.options.length, 0),
@@ -78,15 +231,24 @@ export class Admin implements OnInit {
     this.extras().filter((extra) => extra.active && !extra.soldOut),
   );
   protected readonly deliveryOpen = signal(false);
-  protected readonly ordersOpen = signal(false);
   protected readonly deliveryLoading = signal(true);
   protected readonly deliverySaving = signal(false);
   protected readonly deliveryStatus = signal<DeliveryConfig['service'] | null>(null);
   protected readonly deliveryZones = signal<DeliveryZone[]>([]);
-  protected readonly deliveryOrders = signal<DeliveryOrderSummary[]>([]);
+  protected readonly adminOrders = signal<AdminOrder[]>([]);
+  protected readonly orderUpdating = signal('');
   protected readonly ordersLoading = signal(false);
   protected readonly ordersFilter = signal('');
   protected readonly ordersSearch = signal('');
+  protected readonly users = signal<AdminUser[]>([]);
+  protected readonly usersLoading = signal(false);
+  protected readonly orderStatuses = [
+    { value: 'nuevo', label: 'Pendiente' },
+    { value: 'en_preparacion', label: 'En preparación' },
+    { value: 'listo', label: 'Listo' },
+    { value: 'entregado', label: 'Entregado' },
+    { value: 'cancelado', label: 'Cancelado' },
+  ];
   protected readonly dayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   protected readonly displayDays = [1, 2, 3, 4, 5, 6, 0];
   protected readonly scheduleText = signal<Record<number, string>>({});
@@ -144,6 +306,7 @@ export class Admin implements OnInit {
   });
 
   private noticeTimer?: ReturnType<typeof setTimeout>;
+  private overviewTimer?: ReturnType<typeof setInterval>;
 
   ngOnInit() {
     this.auth.loadMe().subscribe((user) => {
@@ -152,9 +315,219 @@ export class Admin implements OnInit {
       }
     });
 
+    this.loadOverview();
     this.loadProducts();
     this.loadExtras();
     this.loadDelivery();
+
+    this.overviewTimer = setInterval(() => {
+      if (this.activeSection() === 'panel' && !this.overviewLoading()) {
+        this.loadOverview();
+      }
+    }, 60000);
+  }
+
+  ngOnDestroy() {
+    if (this.noticeTimer) clearTimeout(this.noticeTimer);
+    if (this.overviewTimer) clearInterval(this.overviewTimer);
+  }
+
+  protected goTo(section: AdminSection) {
+    this.activeSection.set(section);
+    this.sidebarOpen.set(false);
+
+    if (section === 'panel') {
+      this.loadOverview();
+    } else if (section === 'clientes') {
+      this.loadCustomers();
+    } else if (section === 'inventario') {
+      this.loadInventory();
+    } else if (section === 'ventas') {
+      this.loadSales();
+    } else if (section === 'pedidos') {
+      this.loadOrders();
+    } else if (section === 'reportes') {
+      this.loadReports();
+    } else if (section === 'productos') {
+      this.loadProducts();
+      this.loadExtras();
+    } else if (section === 'categorias') {
+      this.loadProducts();
+    } else if (section === 'usuarios') {
+      this.loadUsers();
+    } else if (section === 'configuracion') {
+      this.loadDelivery();
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  protected toggleSidebar() {
+    this.sidebarOpen.update((open) => !open);
+  }
+
+  protected quickAction(action: 'venta' | 'pedido' | 'producto') {
+    if (action === 'producto') {
+      this.goTo('productos');
+      window.setTimeout(() => this.focusForm(), 120);
+    } else if (action === 'pedido') {
+      this.goTo('pedidos');
+    } else {
+      this.goTo('ventas');
+    }
+  }
+
+  protected loadOverview() {
+    this.overviewLoading.set(true);
+
+    this.adminService.overview().subscribe({
+      next: (overview) => {
+        this.overview.set(overview);
+        this.overviewLoading.set(false);
+      },
+      error: (error) => {
+        this.overviewLoading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected loadCustomers() {
+    this.customersLoading.set(true);
+
+    this.adminService.customers(this.customerSearch()).subscribe({
+      next: (response) => {
+        this.customers.set(response.customers);
+        this.registeredCustomers.set(response.registeredCustomers);
+        this.customersLoading.set(false);
+      },
+      error: (error) => {
+        this.customersLoading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected loadInventory() {
+    this.inventoryLoading.set(true);
+
+    this.adminService.inventory().subscribe({
+      next: (response) => {
+        this.inventory.set(response.items);
+        this.inventoryLowStock.set(response.lowStock);
+        this.inventoryLoading.set(false);
+      },
+      error: (error) => {
+        this.inventoryLoading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected saveInventory(item: InventoryItem) {
+    this.inventorySaving.set(item.id);
+
+    this.adminService
+      .updateInventory(item.id, {
+        stockEnabled: item.stockEnabled,
+        stock: Math.max(0, Math.round(Number(item.stock) || 0)),
+        lowStockThreshold: Math.max(0, Math.round(Number(item.lowStockThreshold) || 0)),
+      })
+      .subscribe({
+        next: (response) => {
+          this.inventorySaving.set('');
+          this.inventory.update((items) =>
+            items.map((current) => (current.id === response.item.id ? response.item : current)),
+          );
+          this.inventoryLowStock.set(
+            this.inventory().filter(
+              (current) => current.status === 'Agotado' || current.status === 'Bajo',
+            ).length,
+          );
+          this.showNotice('success', response.message);
+          this.loadOverview();
+        },
+        error: (error) => {
+          this.inventorySaving.set('');
+          this.showNotice('error', getApiError(error));
+        },
+      });
+  }
+
+  protected loadSales() {
+    this.salesLoading.set(true);
+
+    this.adminService
+      .sales(this.salesFrom(), this.salesTo(), this.salesSearch())
+      .subscribe({
+        next: (response) => {
+          this.sales.set(response);
+          this.salesLoading.set(false);
+        },
+        error: (error) => {
+          this.salesLoading.set(false);
+          this.showNotice('error', getApiError(error));
+        },
+      });
+  }
+
+  protected loadReports() {
+    this.reportLoading.set(true);
+
+    this.adminService.reports(this.reportDays()).subscribe({
+      next: (report) => {
+        this.report.set(report);
+        this.reportLoading.set(false);
+      },
+      error: (error) => {
+        this.reportLoading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected setReportDays(value: string) {
+    this.reportDays.set(Number(value) || 30);
+    this.loadReports();
+  }
+
+  protected reportBarHeight(total: number): number {
+    const max = Math.max(...(this.report()?.series ?? []).map((point) => point.total), 1);
+    return Math.max(4, Math.round((total / max) * 100));
+  }
+
+  protected overviewBarHeight(total: number): number {
+    const max = Math.max(...(this.overview()?.series ?? []).map((point) => point.total), 1);
+    return Math.max(4, Math.round((total / max) * 100));
+  }
+
+  protected inventoryStatusClass(item: InventoryItem): string {
+    if (item.status === 'Agotado') return 'stock-badge stock-badge--off';
+    if (item.status === 'Bajo') return 'stock-badge stock-badge--low';
+    if (item.status === 'Disponible') return 'stock-badge stock-badge--ok';
+    return 'stock-badge';
+  }
+
+  protected reportDateLabel(value: string): string {
+    const date = new Date(`${value}T12:00:00`);
+    return new Intl.DateTimeFormat('es-CO', { day: '2-digit', month: 'short' }).format(date);
+  }
+
+  private defaultRangeStart(days: number): string {
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+    return this.dateInputValue(date);
+  }
+
+  private defaultRangeEnd(): string {
+    return this.dateInputValue(new Date());
+  }
+
+  private dateInputValue(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   protected toggleExtras() {
@@ -163,13 +536,6 @@ export class Admin implements OnInit {
 
   protected toggleDelivery() {
     this.deliveryOpen.set(!this.deliveryOpen());
-  }
-
-  protected toggleOrders() {
-    this.ordersOpen.set(!this.ordersOpen());
-    if (this.ordersOpen()) {
-      this.loadOrders();
-    }
   }
 
   protected loadDelivery() {
@@ -335,9 +701,9 @@ export class Admin implements OnInit {
 
   protected loadOrders() {
     this.ordersLoading.set(true);
-    this.deliveryService.orders(this.ordersFilter(), this.ordersSearch()).subscribe({
-      next: (orders) => {
-        this.deliveryOrders.set(orders);
+    this.adminService.orders(this.ordersFilter(), this.ordersSearch()).subscribe({
+      next: (response) => {
+        this.adminOrders.set(response.orders);
         this.ordersLoading.set(false);
       },
       error: (error) => {
@@ -352,6 +718,65 @@ export class Admin implements OnInit {
     this.loadOrders();
   }
 
+  protected setOrdersSearch(value: string) {
+    this.ordersSearch.set(value);
+    this.loadOrders();
+  }
+
+  protected updateOrderStatus(order: AdminOrder, status: string) {
+    if (!status || status === order.status || this.orderUpdating()) return;
+
+    this.orderUpdating.set(order._id);
+    this.adminService.updateOrderStatus(order._id, status).subscribe({
+      next: (response) => {
+        this.orderUpdating.set('');
+        this.adminOrders.update((orders) =>
+          orders.map((item) => (item._id === order._id ? { ...item, status } : item)),
+        );
+        this.showNotice('success', response.message);
+        this.loadOverview();
+      },
+      error: (error) => {
+        this.orderUpdating.set('');
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected orderStatusLabel(status: string): string {
+    return this.orderStatuses.find((item) => item.value === status)?.label || 'Pendiente';
+  }
+
+  protected orderStatusClass(status: string): string {
+    return `status-pill status-pill--${status || 'nuevo'}`;
+  }
+
+  protected orderProducts(order: { items?: { name: string; qty: number }[] }): string {
+    if (!order.items?.length) return 'Sin productos detallados';
+
+    const items = order.items
+      .slice(0, 3)
+      .map((item) => `${item.qty}× ${item.name}`)
+      .join(', ');
+    const extra = order.items.length - 3;
+
+    return extra > 0 ? `${items} +${extra} más` : items;
+  }
+
+  protected loadUsers() {
+    this.usersLoading.set(true);
+    this.adminService.users().subscribe({
+      next: (response) => {
+        this.users.set(response.users);
+        this.usersLoading.set(false);
+      },
+      error: (error) => {
+        this.usersLoading.set(false);
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
   protected trackDay(_index: number, day: number) {
     return day;
   }
@@ -364,7 +789,7 @@ export class Admin implements OnInit {
     return this.scheduleText()[day] || '';
   }
 
-  protected orderTypeLabel(order: DeliveryOrderSummary): string {
+  protected orderTypeLabel(order: AdminOrder): string {
     return order.deliveryType === 'domicilio' ? 'Domicilio' : 'Recoger';
   }
 
