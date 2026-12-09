@@ -11,10 +11,28 @@ import { ProductCardComponent } from './product-card.component';
     <section class="section menu" id="menu">
       <div class="container">
         @if (loading()) {
-          <div class="empty-state">
-            <span>⏳</span>
-            <h3>Cargando menú</h3>
-            <p>Estamos preparando los productos para ti.</p>
+          <div class="menu-skeleton" aria-busy="true" aria-label="Cargando menú">
+            <div class="skeleton-heading">
+              <span class="skeleton skeleton-eyebrow"></span>
+              <span class="skeleton skeleton-title"></span>
+              <span class="skeleton skeleton-sub"></span>
+            </div>
+            <div class="product-grid">
+              @for (item of [1, 2, 3, 4]; track item) {
+                <article class="product-card product-card--skeleton" aria-hidden="true">
+                  <div class="skeleton skeleton-media"></div>
+                  <div class="skeleton-body">
+                    <span class="skeleton skeleton-line skeleton-line--wide"></span>
+                    <span class="skeleton skeleton-line"></span>
+                    <span class="skeleton skeleton-line skeleton-line--short"></span>
+                    <div class="skeleton-foot">
+                      <span class="skeleton skeleton-price"></span>
+                      <span class="skeleton skeleton-button"></span>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
           </div>
         } @else if (error()) {
           <div class="empty-state">
@@ -41,9 +59,9 @@ import { ProductCardComponent } from './product-card.component';
                 <span class="featured-note">Favoritos de la casa</span>
               </div>
               <div class="product-grid featured-grid">
-                @for (product of featured(); track product.id) {
-                  <app-product-card [product]="product" />
-                }
+                  @for (product of featured(); track product.id; let index = $index) {
+                    <app-product-card [product]="product" [priority]="index < 2" />
+                  }
               </div>
             </div>
           }
@@ -84,8 +102,8 @@ import { ProductCardComponent } from './product-card.component';
           </div>
 
           <div class="product-grid">
-            @for (product of filtered(); track product.id) {
-              <app-product-card [product]="product" />
+            @for (product of filtered(); track product.id; let index = $index) {
+              <app-product-card [product]="product" [priority]="index < 2" />
             } @empty {
               <div class="empty-state">
                 <span>🔎</span>
@@ -137,11 +155,21 @@ export class MenuComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.load();
+    const cached = this.productService.cachedProducts();
+
+    if (cached.length > 0) {
+      this.products.set(cached);
+      this.loading.set(false);
+    }
+
+    this.load({ silent: cached.length > 0 });
   }
 
-  load(): void {
-    this.loading.set(true);
+  load({ silent = false }: { silent?: boolean } = {}): void {
+    if (!silent) {
+      this.loading.set(true);
+    }
+
     this.error.set('');
 
     this.productService.list().subscribe({
@@ -151,9 +179,12 @@ export class MenuComponent implements OnInit {
       },
       error: () => {
         this.loading.set(false);
-        this.error.set(
-          'No se pudo conectar con el menú. Revisa tu conexión e intenta de nuevo.',
-        );
+
+        if (this.products().length === 0) {
+          this.error.set(
+            'No se pudo conectar con el menú. Revisa tu conexión e intenta de nuevo.',
+          );
+        }
       },
     });
   }

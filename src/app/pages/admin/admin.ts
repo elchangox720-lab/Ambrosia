@@ -19,6 +19,7 @@ import {
 } from '../../core/models';
 import { DeliveryService, ZonePayload } from '../../core/delivery.service';
 import { ExtraPayload, ExtraService } from '../../core/extra.service';
+import { optimizeImageFile } from '../../core/image.util';
 import { ALLERGENS, DIETARY } from '../../core/product-attributes';
 import { ProductPayload, ProductService } from '../../core/product.service';
 import { CopPipe } from '../../shared/cop.pipe';
@@ -58,6 +59,7 @@ export class Admin implements OnInit {
   protected readonly imagePreview = signal('');
   protected readonly imageName = signal('');
   protected readonly imageError = signal('');
+  protected readonly imageOptimizing = signal(false);
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly notice = signal<Notice | null>(null);
   protected readonly deleting = signal<Product | null>(null);
@@ -392,7 +394,7 @@ export class Admin implements OnInit {
   protected loadProducts() {
     this.loading.set(true);
 
-    this.productService.list().subscribe({
+    this.productService.list({ force: true }).subscribe({
       next: (items) => {
         this.products.set(items);
         this.loading.set(false);
@@ -527,7 +529,7 @@ export class Admin implements OnInit {
     return Boolean(option.extraId);
   }
 
-  protected onFileSelected(event: Event) {
+  protected async onFileSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
 
@@ -549,26 +551,21 @@ export class Admin implements OnInit {
       return;
     }
 
-    const reader = new FileReader();
+    this.imageOptimizing.set(true);
+    this.imageName.set(`Optimizando ${file.name}...`);
 
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-
-      if (!result) {
-        this.imageError.set('No se pudo leer la imagen');
-        return;
-      }
-
-      this.imagePreview.set(result);
+    try {
+      const optimized = await optimizeImageFile(file);
+      this.imagePreview.set(optimized);
       this.selectedFile.set(file);
-      this.imageName.set(file.name);
-    };
-
-    reader.onerror = () => {
-      this.imageError.set('No se pudo leer la imagen');
-    };
-
-    reader.readAsDataURL(file);
+      this.imageName.set(`${file.name} · optimizada`);
+    } catch {
+      this.imageError.set('No se pudo procesar la imagen');
+      input.value = '';
+      this.imageName.set('');
+    } finally {
+      this.imageOptimizing.set(false);
+    }
   }
 
   protected clearImage() {
@@ -636,6 +633,11 @@ export class Admin implements OnInit {
   }
 
   protected submit() {
+    if (this.imageOptimizing()) {
+      this.imageError.set('Espera mientras optimizamos la imagen');
+      return;
+    }
+
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

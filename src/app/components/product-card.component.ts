@@ -21,7 +21,8 @@ import { CopPipe } from '../shared/cop.pipe';
         <img
           [src]="product.image"
           [alt]="product.name"
-          loading="lazy"
+          [loading]="priority ? 'eager' : 'lazy'"
+          [attr.fetchpriority]="priority ? 'high' : 'auto'"
           decoding="async"
           (error)="onImgError($event)"
         />
@@ -164,6 +165,7 @@ import { CopPipe } from '../shared/cop.pipe';
 })
 export class ProductCardComponent {
   @Input({ required: true }) product!: Product;
+  @Input() priority = false;
 
   private readonly cart = inject(CartService);
   private readonly toast = inject(ToastService);

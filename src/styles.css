@@ -588,6 +588,112 @@ section {
   gap: 1.5rem;
 }
 
+.menu-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.skeleton-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.skeleton {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 25%,
+    rgba(255, 255, 255, 0.11) 45%,
+    rgba(255, 255, 255, 0.05) 65%
+  );
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.25s ease-in-out infinite;
+}
+
+.skeleton-eyebrow {
+  width: 120px;
+  height: 12px;
+}
+
+.skeleton-title {
+  width: min(320px, 80%);
+  height: 34px;
+}
+
+.skeleton-sub {
+  width: min(520px, 92%);
+  height: 14px;
+}
+
+.product-card--skeleton {
+  pointer-events: none;
+}
+
+.skeleton-media {
+  aspect-ratio: 16 / 11;
+  border-radius: 0;
+}
+
+.skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1.1rem;
+}
+
+.skeleton-line {
+  width: 88%;
+  height: 12px;
+}
+
+.skeleton-line--wide {
+  width: 64%;
+  height: 20px;
+}
+
+.skeleton-line--short {
+  width: 45%;
+}
+
+.skeleton-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.skeleton-price {
+  width: 90px;
+  height: 22px;
+}
+
+.skeleton-button {
+  width: 104px;
+  height: 38px;
+  border-radius: 999px;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 150% 0;
+  }
+  100% {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
 .product-card {
   background: linear-gradient(180deg, #1b1b1b, #151515);
   border: 1px solid var(--line);
