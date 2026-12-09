@@ -656,7 +656,7 @@
         }
 
         @if (activeSection() === 'productos') {
-        <section class="page-heading">
+        <section class="page-heading products-heading">
           <div>
             <p class="eyebrow">Catálogo</p>
             <h1>Productos</h1>
@@ -664,10 +664,45 @@
           Agrega, edita y elimina los productos que aparecen en el menú de Ambrosia.
         </p>
       </div>
-      <div class="stat-card">
-        <strong>{{ productCount() }}</strong>
-        <span>{{ productCount() === 1 ? 'producto' : 'productos' }}</span>
+      <div class="page-heading__actions">
+        <div class="stat-card">
+          <strong>{{ productCount() }}</strong>
+          <span>{{ productCount() === 1 ? 'producto' : 'productos' }}</span>
+        </div>
+        <button class="admin-btn admin-btn--primary admin-btn--sm" type="button" (click)="toggleProductForm()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg>
+          {{ productFormOpen() ? 'Cerrar formulario' : 'Nuevo producto' }}
+        </button>
       </div>
+    </section>
+
+    <section class="product-metrics" aria-label="Resumen de productos">
+      <article class="product-metric product-metric--accent">
+        <span>Productos</span>
+        <strong>{{ productMetrics().total }}</strong>
+        <small>En el catálogo</small>
+      </article>
+      <article class="product-metric product-metric--ok">
+        <span>Disponibles</span>
+        <strong>{{ productMetrics().available }}</strong>
+        <small>Listos para vender</small>
+      </article>
+      <article class="product-metric product-metric--warning">
+        <span>Stock bajo</span>
+        <strong>{{ productMetrics().stockAlerts }}</strong>
+        <small>
+          {{ productMetrics().out }} {{ productMetrics().out === 1 ? 'agotado' : 'agotados' }}
+          · {{ productMetrics().low }} por agotarse
+        </small>
+      </article>
+      <article class="product-metric">
+        <span>Ofertas</span>
+        <strong>{{ productMetrics().offers }}</strong>
+        <small>Con precio o etiqueta especial</small>
+      </article>
     </section>
         }
 
@@ -1087,8 +1122,9 @@
       }
     </section>
 
-    <div class="admin-grid">
-      <section class="card form-card" id="product-form">
+    <div class="admin-grid" [class.admin-grid--single]="!productFormOpen()">
+      @if (productFormOpen()) {
+      <section class="card form-card product-editor" id="product-form">
         <div class="card-head">
           <div>
             <h2>{{ isEditing() ? 'Editar producto' : 'Nuevo producto' }}</h2>
@@ -1596,14 +1632,19 @@
           </button>
         </form>
       </section>
+      }
 
-      <section class="card list-card">
+      <section class="card list-card product-catalog">
         <div class="card-head">
           <div>
-            <h2>Productos registrados</h2>
+            <h2>Catálogo de productos</h2>
             <p>
-              {{ productCount() }}
-              {{ productCount() === 1 ? 'producto en el catálogo' : 'productos en el catálogo' }}
+              @if (hasProductFilters()) {
+                {{ filteredProducts().length }} de {{ productCount() }} productos
+              } @else {
+                {{ productCount() }}
+                {{ productCount() === 1 ? 'producto en el catálogo' : 'productos en el catálogo' }}
+              }
             </p>
           </div>
           <button
@@ -1626,6 +1667,64 @@
             </svg>
             Actualizar
           </button>
+        </div>
+
+        <div class="product-toolbar">
+          <label class="product-search">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              type="search"
+              placeholder="Buscar por nombre, descripción o etiqueta..."
+              aria-label="Buscar productos"
+              [ngModel]="productSearch()"
+              (ngModelChange)="productSearch.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </label>
+
+          <select
+            class="field-input product-sort"
+            aria-label="Ordenar productos"
+            [ngModel]="productSort()"
+            (ngModelChange)="productSort.set($event)"
+            [ngModelOptions]="{ standalone: true }"
+          >
+            <option value="relevancia">Orden del catálogo</option>
+            <option value="nombre">Nombre A-Z</option>
+            <option value="precio-asc">Menor precio</option>
+            <option value="precio-desc">Mayor precio</option>
+            <option value="stock">Menor stock</option>
+          </select>
+
+          @if (hasProductFilters()) {
+            <button class="admin-btn admin-btn--ghost admin-btn--sm" type="button" (click)="clearProductFilters()">
+              Limpiar
+            </button>
+          }
+        </div>
+
+        <div class="product-category-chips" aria-label="Filtrar por categoría">
+          @for (cat of productCategories(); track cat.id) {
+            <button
+              class="product-chip"
+              [class.product-chip--active]="productCategory() === cat.id"
+              type="button"
+              (click)="productCategory.set(cat.id)"
+            >
+              {{ cat.label }}
+              <span>{{ cat.count }}</span>
+            </button>
+          }
         </div>
 
         @if (loading()) {
@@ -1655,93 +1754,137 @@
             <button
               class="admin-btn admin-btn--soft admin-btn--sm"
               type="button"
-              (click)="focusForm()"
+              (click)="openProductForm()"
             >
               Crear el primero
             </button>
           </div>
+        } @else if (filteredProducts().length === 0) {
+          <div class="empty-state">
+            <span class="empty-state__icon">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </span>
+            <h3>Sin resultados</h3>
+            <p>No hay productos que coincidan con la búsqueda o la categoría seleccionada.</p>
+            <button
+              class="admin-btn admin-btn--soft admin-btn--sm"
+              type="button"
+              (click)="clearProductFilters()"
+            >
+              Limpiar filtros
+            </button>
+          </div>
         } @else {
-          <ul class="product-list">
-            @for (product of products(); track product.id) {
-              <li class="product-item" [class.product-item--editing]="editingId() === product.id">
-                <div class="product-image">
-                  <img [src]="product.image" [alt]="product.name" />
-                </div>
-
-                <div class="product-info">
-                  <div class="product-title">
-                    <h3>{{ product.name }}</h3>
+          <div class="product-grid">
+            @for (product of filteredProducts(); track product.id) {
+              <article class="product-card" [class.product-card--editing]="editingId() === product.id">
+                <div class="product-card__media">
+                  <img [src]="product.image" [alt]="product.name" loading="lazy" />
+                  <div class="product-card__badges">
                     @if (product.featured) {
-                      <span class="tag tag--top">★ Top</span>
+                      <span class="tag tag--top">Top</span>
                     }
                     @if (product.offer) {
                       <span class="tag tag--offer">Oferta</span>
-                    }
-                    @if (product.customizationGroups?.length) {
-                      <span class="tag">Personalizable</span>
                     }
                     @if (editingId() === product.id) {
                       <span class="tag">Editando</span>
                     }
                   </div>
-                  <p class="product-category">{{ categoryLabel(product.category) }}</p>
-                  <p class="product-desc">{{ product.description }}</p>
-                  <div class="product-price">
-                    <strong>{{ product.price | cop }}</strong>
-                    @if (product.oldPrice) {
-                      <span>{{ product.oldPrice | cop }}</span>
-                    }
-                  </div>
+                  <span [class]="productStockClass(product)">{{ productStockLabel(product) }}</span>
                 </div>
 
-                <div class="product-actions">
-                  <button
-                    class="icon-btn"
-                    type="button"
-                    (click)="startEdit(product)"
-                    [attr.aria-label]="'Editar ' + product.name"
-                    title="Editar"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M12 20h9" />
-                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
-                    </svg>
-                  </button>
-                  <button
-                    class="icon-btn icon-btn--danger"
-                    type="button"
-                    (click)="confirmDelete(product)"
-                    [attr.aria-label]="'Eliminar ' + product.name"
-                    title="Eliminar"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M3 6h18" />
-                      <path d="M8 6V4h8v2" />
-                      <path d="M19 6l-1 14H6L5 6" />
-                      <path d="M10 11v5" />
-                      <path d="M14 11v5" />
-                    </svg>
-                  </button>
+                <div class="product-card__body">
+                  <div class="product-card__meta">
+                    <span>{{ categoryLabel(product.category) }}</span>
+                    <span>★ {{ product.rating }}</span>
+                  </div>
+                  <h3>{{ product.name }}</h3>
+                  <p class="product-card__desc">{{ product.description }}</p>
+
+                  @if (product.promoTag) {
+                    <span class="product-card__promo">{{ product.promoTag }}</span>
+                  }
+
+                  <div class="product-card__footer">
+                    <div class="product-price">
+                      <strong>{{ product.price | cop }}</strong>
+                      @if (product.oldPrice) {
+                        <span>{{ product.oldPrice | cop }}</span>
+                      }
+                    </div>
+                    <div class="product-actions">
+                      <button
+                        class="icon-btn"
+                        type="button"
+                        (click)="startEdit(product)"
+                        [attr.aria-label]="'Editar ' + product.name"
+                        title="Editar"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                        </svg>
+                      </button>
+                      <button
+                        class="icon-btn icon-btn--danger"
+                        type="button"
+                        (click)="confirmDelete(product)"
+                        [attr.aria-label]="'Eliminar ' + product.name"
+                        title="Eliminar"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4h8v2" />
+                          <path d="M19 6l-1 14H6L5 6" />
+                          <path d="M10 11v5" />
+                          <path d="M14 11v5" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  @if (product.customizationGroups?.length) {
+                    <span class="product-card__note">
+                      {{ productCustomizationCount(product) }}
+                      {{
+                        productCustomizationCount(product) === 1
+                          ? 'opción personalizable'
+                          : 'opciones personalizables'
+                      }}
+                    </span>
+                  }
                 </div>
-              </li>
+              </article>
             }
-          </ul>
+          </div>
         }
       </section>
     </div>

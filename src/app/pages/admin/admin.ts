@@ -62,6 +62,7 @@ interface AdminNavItem {
 }
 type FieldName =
   'name' | 'category' | 'description' | 'price' | 'oldPrice' | 'emoji' | 'promoTag' | 'rating';
+type ProductSort = 'relevancia' | 'nombre' | 'precio-asc' | 'precio-desc' | 'stock';
 
 interface Notice {
   type: NoticeType;
@@ -201,6 +202,91 @@ export class Admin implements OnInit, OnDestroy {
   protected readonly deleteLoading = signal(false);
   protected readonly isEditing = computed(() => Boolean(this.editingId()));
   protected readonly productCount = computed(() => this.products().length);
+  protected readonly productSearch = signal('');
+  protected readonly productCategory = signal('todos');
+  protected readonly productSort = signal<ProductSort>('relevancia');
+  protected readonly productFormOpen = signal(false);
+  protected readonly productMetrics = computed(() => {
+    const items = this.products();
+    const available = items.filter(
+      (product) => !product.stockEnabled || Number(product.stock ?? 0) > 0,
+    );
+    const out = items.filter(
+      (product) => product.stockEnabled && Number(product.stock ?? 0) <= 0,
+    );
+    const low = items.filter((product) => {
+      if (!product.stockEnabled) return false;
+      const stock = Number(product.stock ?? 0);
+      return stock > 0 && stock <= Number(product.lowStockThreshold ?? 5);
+    });
+    const offers = items.filter(
+      (product) =>
+        product.offer ||
+        Boolean(product.promoTag) ||
+        Boolean(product.oldPrice && product.oldPrice > product.price),
+    );
+
+    return {
+      total: items.length,
+      available: available.length,
+      stockAlerts: low.length + out.length,
+      low: low.length,
+      out: out.length,
+      offers: offers.length,
+    };
+  });
+  protected readonly productCategories = computed(() => [
+    { id: 'todos', label: 'Todos', count: this.products().length },
+    ...this.categories.map((category) => ({
+      id: category.id,
+      label: `${category.emoji} ${category.label}`,
+      count: this.products().filter((product) => product.category === category.id).length,
+    })),
+  ]);
+  protected readonly filteredProducts = computed(() => {
+    const query = this.productSearch().trim().toLowerCase();
+    const category = this.productCategory();
+    const sort = this.productSort();
+    let items = this.products();
+
+    if (category !== 'todos') {
+      items = items.filter((product) => product.category === category);
+    }
+
+    if (query) {
+      items = items.filter((product) =>
+        [product.name, product.description, product.promoTag ?? '']
+          .join(' ')
+          .toLowerCase()
+          .includes(query),
+      );
+    }
+
+    if (sort === 'nombre') {
+      return [...items].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    }
+
+    if (sort === 'precio-asc') {
+      return [...items].sort((a, b) => a.price - b.price);
+    }
+
+    if (sort === 'precio-desc') {
+      return [...items].sort((a, b) => b.price - a.price);
+    }
+
+    if (sort === 'stock') {
+      return [...items].sort((a, b) => {
+        const aStock = a.stockEnabled ? Number(a.stock ?? 0) : Number.MAX_SAFE_INTEGER;
+        const bStock = b.stockEnabled ? Number(b.stock ?? 0) : Number.MAX_SAFE_INTEGER;
+        return aStock - bStock;
+      });
+    }
+
+    return items;
+  });
+  protected readonly hasProductFilters = computed(
+    () => Boolean(this.productSearch().trim()) || this.productCategory() !== 'todos',
+  );
   protected readonly categoryStats = computed(() =>
     this.categories.map((category) => {
       const items = this.products().filter((product) => product.category === category.id);
@@ -1002,6 +1088,7 @@ export class Admin implements OnInit, OnDestroy {
   }
 
   protected startEdit(product: Product) {
+    this.productFormOpen.set(true);
     this.editingId.set(product.id);
     this.originalImage.set(product.image);
     this.form.setValue({
@@ -1033,6 +1120,7 @@ export class Admin implements OnInit, OnDestroy {
   }
 
   protected cancelEdit() {
+    this.productFormOpen.set(false);
     this.editingId.set(null);
     this.originalImage.set('');
     this.form.reset({
@@ -1259,6 +1347,57 @@ export class Admin implements OnInit, OnDestroy {
 
   protected categoryLabel(category: string) {
     return this.categories.find((item) => item.id === category)?.label ?? category;
+  }
+
+  protected openProductForm() {
+    this.productFormOpen.set(true);
+    window.setTimeout(() => this.focusForm(), 40);
+  }
+
+  protected toggleProductForm() {
+    if (this.productFormOpen()) {
+      this.cancelEdit();
+      return;
+    }
+
+    this.openProductForm();
+  }
+
+  protected clearProductFilters() {
+    this.productSearch.set('');
+    this.productCategory.set('todos');
+    this.productSort.set('relevancia');
+  }
+
+  protected productStockLabel(product: Product): string {
+    if (!product.stockEnabled) return 'Sin control';
+
+    const stock = Math.max(0, Number(product.stock ?? 0));
+    if (stock <= 0) return 'Agotado';
+
+    const threshold = Math.max(0, Number(product.lowStockThreshold ?? 5));
+    if (stock <= threshold) return `Bajo · ${stock}`;
+
+    return `${stock} disponibles`;
+  }
+
+  protected productStockClass(product: Product): string {
+    if (!product.stockEnabled) return 'product-stock product-stock--off';
+
+    const stock = Math.max(0, Number(product.stock ?? 0));
+    if (stock <= 0) return 'product-stock product-stock--out';
+
+    const threshold = Math.max(0, Number(product.lowStockThreshold ?? 5));
+    if (stock <= threshold) return 'product-stock product-stock--low';
+
+    return 'product-stock product-stock--ok';
+  }
+
+  protected productCustomizationCount(product: Product): number {
+    return (product.customizationGroups ?? []).reduce(
+      (sum, group) => sum + group.options.length,
+      0,
+    );
   }
 
   protected toggleAllergen(id: string) {
