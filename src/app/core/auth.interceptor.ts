@@ -15,14 +15,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       const isAuthAttempt =
         req.url.includes('/auth/login') ||
         req.url.includes('/auth/register') ||
-        req.url.includes('/auth/register-admin');
+        req.url.includes('/auth/me');
 
       if (error instanceof HttpErrorResponse && error.status === 401 && !isAuthAttempt) {
-        const adminArea =
-          typeof window !== 'undefined' &&
-          window.location.pathname.startsWith('/admin');
-
-        auth.logout(adminArea ? '/admin/login' : '/cuenta/login');
+        auth.logout('/cuenta/login');
       }
 
       return throwError(() => error);

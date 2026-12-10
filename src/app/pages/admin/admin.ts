@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { CATEGORIES } from '../../core/catalog';
 import { getApiError } from '../../core/error.util';
@@ -328,6 +329,7 @@ export class Admin implements OnInit, OnDestroy {
   protected readonly ordersSearch = signal('');
   protected readonly users = signal<AdminUser[]>([]);
   protected readonly usersLoading = signal(false);
+  protected readonly userRoleSaving = signal('');
   protected readonly orderStatuses = [
     { value: 'nuevo', label: 'Pendiente' },
     { value: 'en_preparacion', label: 'En preparación' },
@@ -397,7 +399,7 @@ export class Admin implements OnInit, OnDestroy {
   ngOnInit() {
     this.auth.loadMe().subscribe((user) => {
       if (!user) {
-        this.auth.logout();
+        this.auth.logout('/cuenta/login');
       }
     });
 
@@ -861,6 +863,26 @@ export class Admin implements OnInit, OnDestroy {
         this.showNotice('error', getApiError(error));
       },
     });
+  }
+
+  protected toggleUserRole(user: AdminUser) {
+    const role = user.role === 'admin' ? 'customer' : 'admin';
+
+    this.userRoleSaving.set(user.id);
+    this.adminService
+      .updateUserRole(user.id, role)
+      .pipe(finalize(() => this.userRoleSaving.set('')))
+      .subscribe({
+        next: (response) => {
+          this.users.update((users) =>
+            users.map((item) =>
+              item.id === response.user.id ? response.user : item,
+            ),
+          );
+          this.showNotice('success', response.message);
+        },
+        error: (error) => this.showNotice('error', getApiError(error)),
+      });
   }
 
   protected trackDay(_index: number, day: number) {
@@ -1421,7 +1443,7 @@ export class Admin implements OnInit, OnDestroy {
   }
 
   protected logout() {
-    this.auth.logout('/admin/login');
+    this.auth.logout('/cuenta/login');
   }
 
   protected showNotice(type: NoticeType, text: string) {

@@ -35,48 +35,43 @@ import { UiService } from '../core/ui.service';
 
         <div class="header-actions">
           <a
-            class="account-btn admin-login-btn"
-            [routerLink]="adminLink()"
-            [attr.aria-label]="adminAria()"
-            (click)="close()"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="4" y="10" width="16" height="11" rx="2" />
-              <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-            </svg>
-            <span class="account-label">{{ adminLabel() }}</span>
-          </a>
-
-          <a
             class="account-btn"
+            [class.admin-login-btn]="auth.canAccessPanel()"
             [routerLink]="accountLink()"
             [attr.aria-label]="accountAria()"
             (click)="close()"
           >
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
+            @if (auth.canAccessPanel()) {
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="4" y="10" width="16" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+              </svg>
+            } @else {
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            }
             <span class="account-label">{{ accountLabel() }}</span>
           </a>
 
@@ -123,40 +118,36 @@ export class HeaderComponent {
   readonly menuOpen = signal(false);
   readonly scrolled = signal(false);
 
-  adminLink(): string {
-    return this.auth.isAdmin() ? '/admin' : '/admin/login';
-  }
-
-  adminLabel(): string {
-    return this.auth.isAdmin() ? 'Panel' : 'Admin';
-  }
-
-  adminAria(): string {
-    return this.auth.isAdmin()
-      ? 'Abrir panel de administración'
-      : 'Iniciar sesión como administrador';
-  }
-
   accountLink(): string {
-    if (!this.auth.isAuthenticated()) {
-      return '/cuenta/login';
+    if (this.auth.canAccessPanel()) {
+      return '/admin';
     }
 
-    return this.auth.isAdmin() ? '/admin' : '/cuenta';
+    return this.auth.isAuthenticated() ? '/cuenta' : '/cuenta/login';
   }
 
   accountLabel(): string {
+    if (this.auth.canAccessPanel()) {
+      return 'Panel';
+    }
+
     const user = this.auth.user();
 
-    if (!user) {
-      return 'Ingresar';
+    if (!user || !this.auth.isAuthenticated()) {
+      return 'Ingresar a la cuenta';
     }
 
     return user.name?.trim().split(/\s+/)[0] || 'Mi cuenta';
   }
 
   accountAria(): string {
-    return this.auth.isAuthenticated() ? 'Abrir mi cuenta' : 'Iniciar sesión';
+    if (this.auth.canAccessPanel()) {
+      return 'Abrir panel de administración';
+    }
+
+    return this.auth.isAuthenticated()
+      ? 'Abrir mi cuenta'
+      : 'Ingresar a la cuenta';
   }
 
   @HostListener('window:scroll')

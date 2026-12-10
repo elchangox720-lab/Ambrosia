@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+﻿import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { getApiError } from '../../core/error.util';
@@ -15,6 +15,7 @@ export class Login {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -60,10 +61,23 @@ export class Login {
     const { email, password } = this.form.getRawValue();
 
     this.auth
-      .login(email, password, 'admin')
+      .login(email, password)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: () => this.router.navigateByUrl('/admin'),
+        next: () => {
+          if (this.auth.isAdmin()) {
+            this.router.navigateByUrl('/admin');
+            return;
+          }
+
+          const requested = this.route.snapshot.queryParamMap.get('returnUrl');
+          const target =
+            requested && requested.startsWith('/') && !requested.startsWith('/admin')
+              ? requested
+              : '/cuenta';
+
+          this.router.navigateByUrl(target);
+        },
         error: (error) => this.error.set(getApiError(error)),
       });
   }

@@ -1,19 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, of, tap } from 'rxjs';
+import { catchError, map, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AuthUser, UserRole } from './models';
+import { AuthUser } from './models';
 
 export interface RegisterCustomerPayload {
   name: string;
   email: string;
   password: string;
   phone?: string;
-}
-
-export interface RegisterAdminPayload extends RegisterCustomerPayload {
-  adminCode: string;
 }
 
 interface AuthResponse {
@@ -32,21 +28,25 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly tokenSignal = signal<string | null>(this.readToken());
   private readonly userSignal = signal<AuthUser | null>(this.readUser());
+  private readonly verifiedSignal = signal(false);
 
   readonly token = this.tokenSignal.asReadonly();
   readonly user = this.userSignal.asReadonly();
+  readonly isVerified = this.verifiedSignal.asReadonly();
   readonly isAuthenticated = computed(() =>
     Boolean(this.tokenSignal() && this.userSignal()),
   );
   readonly isAdmin = computed(() => this.userSignal()?.role === 'admin');
   readonly isCustomer = computed(() => this.userSignal()?.role === 'customer');
+  readonly canAccessPanel = computed(
+    () => this.verifiedSignal() && this.isAdmin(),
+  );
 
-  login(email: string, password: string, role?: UserRole) {
+  login(email: string, password: string) {
     return this.http
       .post<AuthResponse>(`${environment.apiUrl}/auth/login`, {
         email,
         password,
-        ...(role ? { role } : {}),
       })
       .pipe(tap((response) => this.setSession(response)));
   }
@@ -57,21 +57,18 @@ export class AuthService {
       .pipe(tap((response) => this.setSession(response)));
   }
 
-  registerAdmin(payload: RegisterAdminPayload) {
-    return this.http
-      .post<AuthResponse>(`${environment.apiUrl}/auth/register-admin`, payload)
-      .pipe(tap((response) => this.setSession(response)));
-  }
-
   loadMe() {
     if (!this.tokenSignal()) {
+      this.clearSession();
       return of(null);
     }
 
     return this.http.get<{ user: AuthUser }>(`${environment.apiUrl}/auth/me`).pipe(
-      tap((response) => {
-        this.userSignal.set(response.user);
-        this.writeStorage(AUTH_USER_KEY, JSON.stringify(response.user));
+      map((response) => response.user),
+      tap((user) => {
+        this.userSignal.set(user);
+        this.verifiedSignal.set(true);
+        this.writeStorage(AUTH_USER_KEY, JSON.stringify(user));
       }),
       catchError(() => {
         this.clearSession();
@@ -88,6 +85,7 @@ export class AuthService {
   private setSession(response: AuthResponse) {
     this.tokenSignal.set(response.token);
     this.userSignal.set(response.user);
+    this.verifiedSignal.set(true);
     this.writeStorage(AUTH_TOKEN_KEY, response.token);
     this.writeStorage(AUTH_USER_KEY, JSON.stringify(response.user));
     this.removeStorage(LEGACY_TOKEN_KEY);
@@ -97,6 +95,7 @@ export class AuthService {
   private clearSession() {
     this.tokenSignal.set(null);
     this.userSignal.set(null);
+    this.verifiedSignal.set(false);
     this.removeStorage(AUTH_TOKEN_KEY);
     this.removeStorage(AUTH_USER_KEY);
     this.removeStorage(LEGACY_TOKEN_KEY);
@@ -112,6 +111,10 @@ export class AuthService {
   }
 
   private readUser() {
+    if (!this.readToken()) {
+      return null;
+    }
+
     try {
       const raw =
         localStorage.getItem(AUTH_USER_KEY) ?? localStorage.getItem(LEGACY_USER_KEY);

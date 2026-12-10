@@ -3,6 +3,7 @@ import { Meta } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 import { environment } from '../environments/environment';
 import { AnalyticsService } from './core/analytics.service';
+import { AuthService } from './core/auth.service';
 import { ProductService } from './core/product.service';
 import { SeoService } from './core/seo.service';
 
@@ -14,11 +15,14 @@ import { SeoService } from './core/seo.service';
 })
 export class App implements OnInit {
   private readonly analytics = inject(AnalyticsService);
+  private readonly auth = inject(AuthService);
   private readonly seo = inject(SeoService);
   private readonly meta = inject(Meta);
   private readonly products = inject(ProductService);
 
   constructor() {
+    this.auth.loadMe().subscribe();
+
     if (window.location.pathname === '/') {
       this.products.list().subscribe({ error: () => undefined });
     }

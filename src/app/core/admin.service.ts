@@ -200,6 +200,16 @@ export class AdminService {
     return this.http.get<AdminUsersResponse>(`${environment.apiUrl}/admin/users`);
   }
 
+  updateUserRole(
+    id: string,
+    role: 'admin' | 'customer',
+  ): Observable<{ message: string; user: AdminUser }> {
+    return this.http.patch<{ message: string; user: AdminUser }>(
+      `${environment.apiUrl}/admin/users/${id}/role`,
+      { role },
+    );
+  }
+
   customers(search = ''): Observable<AdminCustomersResponse> {
     const params = search ? new HttpParams().set('q', search) : undefined;
     return this.http.get<AdminCustomersResponse>(`${environment.apiUrl}/admin/customers`, {

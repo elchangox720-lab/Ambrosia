@@ -444,7 +444,7 @@
               <div class="table-scroll">
                 <table class="data-table">
                   <thead>
-                    <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Registro</th></tr>
+                    <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Registro</th><th>Acceso</th></tr>
                   </thead>
                   <tbody>
                     @for (user of users(); track user.id) {
@@ -458,6 +458,26 @@
                           </span>
                         </td>
                         <td>{{ formatOrderDate(user.createdAt) }}</td>
+                        <td>
+                          @if (user.id === auth.user()?._id) {
+                            <span class="page-heading__subtitle">Tu cuenta</span>
+                          } @else {
+                            <button
+                              class="admin-btn admin-btn--ghost admin-btn--sm"
+                              type="button"
+                              (click)="toggleUserRole(user)"
+                              [disabled]="userRoleSaving() === user.id"
+                            >
+                              {{
+                                userRoleSaving() === user.id
+                                  ? 'Guardando...'
+                                  : user.role === 'admin'
+                                    ? 'Quitar admin'
+                                    : 'Hacer admin'
+                              }}
+                            </button>
+                          }
+                        </td>
                       </tr>
                     }
                   </tbody>

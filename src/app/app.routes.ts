@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, adminGuestGuard, customerGuard, customerGuestGuard } from './core/auth.guard';
+import { adminGuard, authGuestGuard, customerGuard } from './core/auth.guard';
 import { Home } from './pages/home/home';
 
 export const routes: Routes = [
@@ -11,15 +11,15 @@ export const routes: Routes = [
   },
   {
     path: 'cuenta/login',
-    loadComponent: () =>
-      import('./pages/customer-login/customer-login').then((m) => m.CustomerLogin),
-    canActivate: [customerGuestGuard],
+    loadComponent: () => import('./pages/login/login').then((m) => m.Login),
+    canActivate: [authGuestGuard],
+    title: 'Ingresar a tu cuenta | Ambrosia Club Coffee',
   },
   {
     path: 'cuenta/registro',
     loadComponent: () =>
       import('./pages/customer-register/customer-register').then((m) => m.CustomerRegister),
-    canActivate: [customerGuestGuard],
+    canActivate: [authGuestGuard],
   },
   {
     path: 'cuenta',
@@ -41,17 +41,8 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/legal/cookies').then((m) => m.CookiesPage),
     title: 'Política de cookies | Ambrosia Club Coffee',
   },
-  {
-    path: 'admin/login',
-    loadComponent: () => import('./pages/login/login').then((m) => m.Login),
-    canActivate: [adminGuestGuard],
-  },
-  {
-    path: 'admin/registro',
-    loadComponent: () =>
-      import('./pages/admin-register/admin-register').then((m) => m.AdminRegister),
-    canActivate: [adminGuestGuard],
-  },
+  { path: 'admin/login', redirectTo: '/cuenta/login', pathMatch: 'full' },
+  { path: 'admin/registro', redirectTo: '/cuenta/login', pathMatch: 'full' },
   {
     path: 'admin',
     loadComponent: () => import('./pages/admin/admin').then((m) => m.Admin),
