@@ -152,6 +152,7 @@ export interface DeliveryServiceStatus {
 export interface DeliveryConfig {
   settings: DeliverySettings;
   zones: DeliveryZone[];
+  otherZone?: DeliveryZone;
   service: DeliveryServiceStatus;
   restaurant: {
     name: string;

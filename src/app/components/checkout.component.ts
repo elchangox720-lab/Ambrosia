@@ -23,6 +23,7 @@ import { buildWhatsAppLink, buildWhatsAppMessage } from '../core/whatsapp';
 import { CopPipe } from '../shared/cop.pipe';
 
 const CUSTOMER_STORAGE_KEY = 'ambrosia-customer-data';
+const OTHER_ZONE_ID = 'other';
 
 interface SavedCustomer {
   name: string;
@@ -30,6 +31,7 @@ interface SavedCustomer {
   identification: string;
   address: string;
   neighborhoodId: string;
+  otherNeighborhood: string;
   references: string;
 }
 
@@ -154,7 +156,7 @@ interface SavedCustomer {
 
               @if (form.deliveryType === 'domicilio') {
                 <label class="field">
-                  <span>Barrio de cobertura *</span>
+                  <span>Barrio *</span>
                   <select
                     name="neighborhoodId"
                     [(ngModel)]="form.neighborhoodId"
@@ -167,20 +169,36 @@ interface SavedCustomer {
                         {{ zone.name }} — envío {{ zone.fee | cop }}
                       </option>
                     }
+                    @if (otherZone(); as other) {
+                      <option [value]="otherZoneId">
+                        {{ other.name }} — envío {{ other.fee | cop }}
+                      </option>
+                    }
                   </select>
                   @if (fieldError('neighborhoodId')) {
                     <small class="field-error">{{ fieldError('neighborhoodId') }}</small>
                   }
-                  @if (zones().length === 0) {
-                    <small class="field-error">
-                      No hay barrios activos. Escríbenos por WhatsApp para validar cobertura.
-                    </small>
-                  } @else {
-                    <small class="form-hint">
-                      Si tu barrio no aparece, aún no tenemos cobertura. Escríbenos por WhatsApp.
-                    </small>
-                  }
+                  <small class="form-hint">
+                    Todos los barrios tienen cobertura. Si no aparece, elige “Otro barrio” y escríbelo.
+                  </small>
                 </label>
+
+                @if (isOtherNeighborhood) {
+                  <label class="field">
+                    <span>Escribe tu barrio *</span>
+                    <input
+                      name="otherNeighborhood"
+                      [(ngModel)]="form.otherNeighborhood"
+                      (blur)="touch('otherNeighborhood')"
+                      maxlength="60"
+                      autocomplete="address-level3"
+                      placeholder="Ej. Villa Nueva"
+                    />
+                    @if (fieldError('otherNeighborhood')) {
+                      <small class="field-error">{{ fieldError('otherNeighborhood') }}</small>
+                    }
+                  </label>
+                }
 
                 <label class="field">
                   <span>Dirección *</span>
@@ -330,7 +348,7 @@ interface SavedCustomer {
               @if (form.deliveryType === 'domicilio') {
                 <div class="summary-delivery">
                   <span>Barrio</span>
-                  <strong>{{ selectedZone()?.name || 'Sin seleccionar' }}</strong>
+                  <strong>{{ neighborhoodLabel || 'Sin seleccionar' }}</strong>
                 </div>
               }
 
@@ -421,11 +439,30 @@ export class CheckoutComponent implements OnInit {
   protected readonly submitted = signal(false);
   protected readonly touched = signal<Record<string, boolean>>({});
   protected readonly zones = computed(() => this.config()?.zones ?? []);
+  protected readonly otherZone = computed(() => this.config()?.otherZone ?? null);
   protected readonly settings = computed(() => this.config()?.settings ?? null);
   protected readonly serviceStatus = computed(() => this.config()?.service ?? null);
-  protected readonly selectedZone = computed<DeliveryZone | null>(
-    () => this.zones().find((zone) => zone.id === this.form.neighborhoodId) ?? null,
-  );
+  protected readonly otherZoneId = OTHER_ZONE_ID;
+  protected get selectedZone(): DeliveryZone | null {
+    return this.zones().find((zone) => zone.id === this.form.neighborhoodId) ?? null;
+  }
+  protected get isOtherNeighborhood(): boolean {
+    return this.form.neighborhoodId === OTHER_ZONE_ID;
+  }
+  protected get coverageZone(): DeliveryZone | null {
+    if (this.isOtherNeighborhood) {
+      return this.form.otherNeighborhood.trim().length >= 2 ? this.otherZone() : null;
+    }
+
+    return this.selectedZone;
+  }
+  protected get neighborhoodLabel(): string {
+    if (this.isOtherNeighborhood) {
+      return this.form.otherNeighborhood.trim() || 'Otro barrio';
+    }
+
+    return this.selectedZone?.name || '';
+  }
   protected readonly canSchedule = computed(() => {
     const service = this.serviceStatus();
     const settings = this.settings();
@@ -446,6 +483,7 @@ export class CheckoutComponent implements OnInit {
     phone: this.auth.user()?.phone || '',
     address: this.auth.user()?.address || '',
     neighborhoodId: '',
+    otherNeighborhood: '',
     references: '',
     deliveryType: 'domicilio' as DeliveryType,
     paymentMethod: 'Efectivo' as PaymentMethod,
@@ -471,10 +509,13 @@ export class CheckoutComponent implements OnInit {
       .subscribe({
         next: (config) => {
           this.config.set(config);
-          if (
-            this.form.neighborhoodId &&
-            !config.zones.some((zone) => zone.id === this.form.neighborhoodId)
-          ) {
+          const validKnownZone = config.zones.some(
+            (zone) => zone.id === this.form.neighborhoodId,
+          );
+          const validOtherZone =
+            Boolean(config.otherZone) && this.form.neighborhoodId === OTHER_ZONE_ID;
+
+          if (this.form.neighborhoodId && !validKnownZone && !validOtherZone) {
             this.form.neighborhoodId = '';
           }
         },
@@ -502,7 +543,7 @@ export class CheckoutComponent implements OnInit {
 
   protected deliveryFee(): number {
     if (this.form.deliveryType === 'recoger') return 0;
-    const zone = this.selectedZone();
+    const zone = this.coverageZone;
     if (!zone) return 0;
     return this.freeDeliveryApplied() ? 0 : zone.fee;
   }
@@ -540,7 +581,7 @@ export class CheckoutComponent implements OnInit {
       return `${prepMin}-${prepMax} min`;
     }
 
-    const zone = this.selectedZone();
+    const zone = this.coverageZone;
     if (!zone) return `${prepMin}-${prepMax} min`;
 
     return `${prepMin + zone.minMinutes}-${prepMax + zone.maxMinutes} min`;
@@ -567,7 +608,7 @@ export class CheckoutComponent implements OnInit {
     if (!this.config() || this.cart.items().length === 0) return false;
     if (this.missing() > 0 || !this.form.privacyAccepted) return false;
     if (!this.serviceStatus()?.isOpen && !this.form.scheduledEnabled) return false;
-    if (this.form.deliveryType === 'domicilio' && !this.selectedZone()) return false;
+    if (this.form.deliveryType === 'domicilio' && !this.coverageZone) return false;
     return this.validFields();
   }
 
@@ -594,8 +635,21 @@ export class CheckoutComponent implements OnInit {
     if (field === 'address' && this.form.deliveryType === 'domicilio' && this.form.address.trim().length < 5) {
       return 'Escribe la dirección completa.';
     }
-    if (field === 'neighborhoodId' && this.form.deliveryType === 'domicilio' && !this.selectedZone()) {
-      return 'Selecciona tu barrio de cobertura.';
+    if (
+      field === 'neighborhoodId' &&
+      this.form.deliveryType === 'domicilio' &&
+      !this.selectedZone &&
+      !this.isOtherNeighborhood
+    ) {
+      return 'Selecciona tu barrio.';
+    }
+    if (
+      field === 'otherNeighborhood' &&
+      this.form.deliveryType === 'domicilio' &&
+      this.isOtherNeighborhood &&
+      this.form.otherNeighborhood.trim().length < 2
+    ) {
+      return 'Escribe el nombre de tu barrio.';
     }
     if (
       field === 'references' &&
@@ -685,20 +739,32 @@ export class CheckoutComponent implements OnInit {
       return;
     }
 
-    if (this.form.deliveryType === 'domicilio' && !this.selectedZone()) {
-      this.error.set('Selecciona un barrio de cobertura.');
+    if (this.form.deliveryType === 'domicilio' && !this.coverageZone) {
+      this.error.set(
+        this.isOtherNeighborhood
+          ? 'Escribe el nombre de tu barrio.'
+          : 'Selecciona tu barrio.',
+      );
       return;
     }
 
-    const zone = this.selectedZone();
+    const zone = this.selectedZone;
     const useSchedule = !service?.isOpen && this.form.scheduledEnabled;
     const order: CustomerOrder = {
       customerName: this.form.name.trim(),
       identification: this.form.identification.trim(),
       phone: this.form.phone.trim(),
       address: this.form.deliveryType === 'domicilio' ? this.form.address.trim() : '',
-      neighborhood: zone?.name || '',
-      zoneId: this.form.deliveryType === 'domicilio' ? zone?.id : undefined,
+      neighborhood:
+        this.form.deliveryType === 'domicilio'
+          ? this.isOtherNeighborhood
+            ? this.form.otherNeighborhood.trim()
+            : zone?.name || ''
+          : '',
+      zoneId:
+        this.form.deliveryType === 'domicilio' && !this.isOtherNeighborhood
+          ? zone?.id
+          : undefined,
       references: this.form.deliveryType === 'domicilio' ? this.form.references.trim() : '',
       deliveryType: this.form.deliveryType,
       notes: this.form.notes.trim(),
@@ -784,7 +850,7 @@ export class CheckoutComponent implements OnInit {
     if (!this.validPhone()) return false;
     if (!this.form.privacyAccepted) return false;
     if (this.form.deliveryType === 'domicilio') {
-      if (!this.selectedZone()) return false;
+      if (!this.coverageZone) return false;
       if (this.form.address.trim().length < 5) return false;
       if (this.form.references.trim().length < 3) return false;
     }
@@ -808,6 +874,7 @@ export class CheckoutComponent implements OnInit {
       this.form.identification = String(saved.identification || '').slice(0, 40);
       this.form.address = String(saved.address || this.form.address).slice(0, 200);
       this.form.neighborhoodId = String(saved.neighborhoodId || '');
+      this.form.otherNeighborhood = String(saved.otherNeighborhood || '').slice(0, 60);
       this.form.references = String(saved.references || '').slice(0, 240);
     } catch {
       return;
@@ -822,6 +889,7 @@ export class CheckoutComponent implements OnInit {
         identification: this.form.identification.trim(),
         address: this.form.address.trim(),
         neighborhoodId: this.form.neighborhoodId,
+        otherNeighborhood: this.form.otherNeighborhood.trim(),
         references: this.form.references.trim(),
       };
       localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(data));

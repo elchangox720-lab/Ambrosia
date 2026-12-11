@@ -1,7 +1,16 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, map, of, tap } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  finalize,
+  map,
+  of,
+  shareReplay,
+  tap,
+  throwError,
+} from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthUser } from './models';
 
@@ -14,10 +23,17 @@ export interface RegisterCustomerPayload {
 
 interface AuthResponse {
   token: string;
+  refreshToken: string;
   user: AuthUser;
 }
 
+interface MeResponse {
+  user: AuthUser;
+  refreshToken?: string;
+}
+
 export const AUTH_TOKEN_KEY = 'ambrosia_auth_token';
+export const AUTH_REFRESH_TOKEN_KEY = 'ambrosia_auth_refresh_token';
 export const AUTH_USER_KEY = 'ambrosia_auth_user';
 const LEGACY_TOKEN_KEY = 'ambrosia_admin_token';
 const LEGACY_USER_KEY = 'ambrosia_admin_user';
@@ -27,8 +43,13 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly tokenSignal = signal<string | null>(this.readToken());
+  private readonly refreshTokenSignal = signal<string | null>(
+    this.readRefreshToken(),
+  );
   private readonly userSignal = signal<AuthUser | null>(this.readUser());
   private readonly verifiedSignal = signal(false);
+  private refreshInFlight$: Observable<AuthResponse> | null = null;
+  private sessionRevision = 0;
 
   readonly token = this.tokenSignal.asReadonly();
   readonly user = this.userSignal.asReadonly();
@@ -57,23 +78,84 @@ export class AuthService {
       .pipe(tap((response) => this.setSession(response)));
   }
 
+  refreshSession(): Observable<AuthResponse> {
+    if (this.refreshInFlight$) {
+      return this.refreshInFlight$;
+    }
+
+    const refreshToken = this.refreshTokenSignal();
+
+    if (!refreshToken) {
+      return throwError(() => new Error('No hay una sesión para renovar'));
+    }
+
+    const revision = this.sessionRevision;
+    const request$ = this.http
+      .post<AuthResponse>(`${environment.apiUrl}/auth/refresh`, {
+        refreshToken,
+      })
+      .pipe(
+        tap((response) => {
+          if (revision === this.sessionRevision) {
+            this.setSession(response);
+          }
+        }),
+        finalize(() => {
+          this.refreshInFlight$ = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+
+    this.refreshInFlight$ = request$;
+    return request$;
+  }
+
   loadMe() {
-    if (!this.tokenSignal()) {
+    if (!this.tokenSignal() && !this.refreshTokenSignal()) {
       this.clearSession();
       return of(null);
     }
 
-    return this.http.get<{ user: AuthUser }>(`${environment.apiUrl}/auth/me`).pipe(
-      map((response) => response.user),
-      tap((user) => {
-        this.userSignal.set(user);
+    if (!this.tokenSignal()) {
+      return this.refreshSession().pipe(
+        map((response) => response.user),
+        catchError(() => {
+          this.clearSession();
+          return of(null);
+        }),
+      );
+    }
+
+    return this.http.get<MeResponse>(`${environment.apiUrl}/auth/me`).pipe(
+      tap((response) => {
+        if (response.refreshToken) {
+          this.refreshTokenSignal.set(response.refreshToken);
+          this.writeStorage(AUTH_REFRESH_TOKEN_KEY, response.refreshToken);
+        }
+
+        this.userSignal.set(response.user);
         this.verifiedSignal.set(true);
-        this.writeStorage(AUTH_USER_KEY, JSON.stringify(user));
+        this.writeStorage(AUTH_USER_KEY, JSON.stringify(response.user));
       }),
-      catchError(() => {
-        this.clearSession();
-        return of(null);
-      })
+      map((response) => response.user),
+      catchError((error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 401) {
+          if (this.refreshTokenSignal()) {
+            return this.refreshSession().pipe(
+              map((response) => response.user),
+              catchError(() => {
+                this.clearSession();
+                return of(null);
+              }),
+            );
+          }
+
+          this.clearSession();
+          return of(null);
+        }
+
+        return of(this.userSignal());
+      }),
     );
   }
 
@@ -83,20 +165,27 @@ export class AuthService {
   }
 
   private setSession(response: AuthResponse) {
+    this.sessionRevision += 1;
     this.tokenSignal.set(response.token);
+    this.refreshTokenSignal.set(response.refreshToken);
     this.userSignal.set(response.user);
     this.verifiedSignal.set(true);
     this.writeStorage(AUTH_TOKEN_KEY, response.token);
+    this.writeStorage(AUTH_REFRESH_TOKEN_KEY, response.refreshToken);
     this.writeStorage(AUTH_USER_KEY, JSON.stringify(response.user));
     this.removeStorage(LEGACY_TOKEN_KEY);
     this.removeStorage(LEGACY_USER_KEY);
   }
 
   private clearSession() {
+    this.sessionRevision += 1;
+    this.refreshInFlight$ = null;
     this.tokenSignal.set(null);
+    this.refreshTokenSignal.set(null);
     this.userSignal.set(null);
     this.verifiedSignal.set(false);
     this.removeStorage(AUTH_TOKEN_KEY);
+    this.removeStorage(AUTH_REFRESH_TOKEN_KEY);
     this.removeStorage(AUTH_USER_KEY);
     this.removeStorage(LEGACY_TOKEN_KEY);
     this.removeStorage(LEGACY_USER_KEY);
@@ -105,6 +194,14 @@ export class AuthService {
   private readToken() {
     try {
       return localStorage.getItem(AUTH_TOKEN_KEY) ?? localStorage.getItem(LEGACY_TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  private readRefreshToken() {
+    try {
+      return localStorage.getItem(AUTH_REFRESH_TOKEN_KEY);
     } catch {
       return null;
     }
