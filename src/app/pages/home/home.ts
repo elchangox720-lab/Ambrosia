@@ -3,7 +3,6 @@ import { AboutComponent } from '../../components/about.component';
 import { CartDrawerComponent } from '../../components/cart-drawer.component';
 import { CheckoutComponent } from '../../components/checkout.component';
 import { ContactComponent } from '../../components/contact.component';
-import { CookieBannerComponent } from '../../components/cookie-banner.component';
 import { FloatingWhatsappComponent } from '../../components/floating-whatsapp.component';
 import { FooterComponent } from '../../components/footer.component';
 import { HeaderComponent } from '../../components/header.component';
@@ -24,7 +23,6 @@ import { ToastComponent } from '../../components/toast.component';
     FooterComponent,
     CartDrawerComponent,
     CheckoutComponent,
-    CookieBannerComponent,
     FloatingWhatsappComponent,
     ToastComponent,
   ],
