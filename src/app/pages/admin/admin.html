@@ -741,8 +741,7 @@
         <div>
           <h2>Entrega y horarios</h2>
           <p>
-            Configura domicilio, pedido mínimo, tiempos, horarios y pausa de pedidos sin tocar
-            código.
+            Configura entrega, tiempos, horarios y pausa de pedidos sin tocar código.
           </p>
         </div>
         <div class="library-head-actions">
@@ -799,18 +798,6 @@
           }
 
           <div class="delivery-grid">
-            <label class="field">
-              <span>Mínimo domicilio</span>
-              <input type="number" min="0" step="1000" [(ngModel)]="deliveryForm.minOrderDelivery" [ngModelOptions]="{ standalone: true }" />
-            </label>
-            <label class="field">
-              <span>Mínimo para recoger</span>
-              <input type="number" min="0" step="1000" [(ngModel)]="deliveryForm.minOrderPickup" [ngModelOptions]="{ standalone: true }" />
-            </label>
-            <label class="field">
-              <span>Domicilio gratis desde</span>
-              <input type="number" min="0" step="1000" [(ngModel)]="deliveryForm.freeDeliveryFrom" [ngModelOptions]="{ standalone: true }" />
-            </label>
             <label class="field">
               <span>Preparación mínima (min)</span>
               <input type="number" min="0" step="5" [(ngModel)]="deliveryForm.prepMinMinutes" [ngModelOptions]="{ standalone: true }" />

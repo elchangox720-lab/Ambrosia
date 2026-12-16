@@ -14,13 +14,6 @@ import {
 import { environment } from '../../environments/environment';
 import { AuthUser } from './models';
 
-export interface RegisterCustomerPayload {
-  name: string;
-  email: string;
-  password: string;
-  phone?: string;
-}
-
 interface AuthResponse {
   token: string;
   refreshToken: string;
@@ -54,11 +47,7 @@ export class AuthService {
   readonly token = this.tokenSignal.asReadonly();
   readonly user = this.userSignal.asReadonly();
   readonly isVerified = this.verifiedSignal.asReadonly();
-  readonly isAuthenticated = computed(() =>
-    Boolean(this.tokenSignal() && this.userSignal()),
-  );
   readonly isAdmin = computed(() => this.userSignal()?.role === 'admin');
-  readonly isCustomer = computed(() => this.userSignal()?.role === 'customer');
   readonly canAccessPanel = computed(
     () => this.verifiedSignal() && this.isAdmin(),
   );
@@ -69,12 +58,6 @@ export class AuthService {
         email,
         password,
       })
-      .pipe(tap((response) => this.setSession(response)));
-  }
-
-  registerCustomer(payload: RegisterCustomerPayload) {
-    return this.http
-      .post<AuthResponse>(`${environment.apiUrl}/auth/register`, payload)
       .pipe(tap((response) => this.setSession(response)));
   }
 

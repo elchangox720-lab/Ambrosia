@@ -349,9 +349,6 @@ export class Admin implements OnInit, OnDestroy {
     sortOrder: 100,
   };
   protected readonly deliveryForm = {
-    minOrderDelivery: 25000,
-    minOrderPickup: 15000,
-    freeDeliveryFrom: 60000,
     prepMinMinutes: 20,
     prepMaxMinutes: 30,
     extraDelayMinutes: 0,
@@ -1457,9 +1454,6 @@ export class Admin implements OnInit, OnDestroy {
   }
 
   private applyDeliverySettings(settings: DeliverySettings) {
-    this.deliveryForm.minOrderDelivery = settings.minOrderDelivery;
-    this.deliveryForm.minOrderPickup = settings.minOrderPickup;
-    this.deliveryForm.freeDeliveryFrom = settings.freeDeliveryFrom;
     this.deliveryForm.prepMinMinutes = settings.prepMinMinutes;
     this.deliveryForm.prepMaxMinutes = settings.prepMaxMinutes;
     this.deliveryForm.extraDelayMinutes = settings.extraDelayMinutes;

@@ -37,11 +37,7 @@ export function buildWhatsAppMessage(order: CustomerOrder, restaurantName: strin
   lines.push('');
   lines.push(`*Subtotal:* ${formatCOP(order.subtotal)}`);
   if (order.deliveryType === 'domicilio') {
-    lines.push(
-      order.deliveryFee > 0
-        ? `*Domicilio:* ${formatCOP(order.deliveryFee)}`
-        : '*Domicilio:* Gratis',
-    );
+    lines.push(`*Domicilio:* ${formatCOP(order.deliveryFee)}`);
   }
   lines.push(`*TOTAL:* ${formatCOP(order.total)}`);
   if (order.notes) {

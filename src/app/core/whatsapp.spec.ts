@@ -12,7 +12,6 @@ describe('whatsapp', () => {
     deliveryType: 'domicilio',
     notes: 'Sin cebolla',
     paymentMethod: 'Efectivo',
-    privacyAccepted: true,
     items: [
       {
         productId: 'clasica-ambrosia',

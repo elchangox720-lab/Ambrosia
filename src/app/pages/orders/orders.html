@@ -1,0 +1,80 @@
+<div class="orders-page">
+  <header class="orders-topbar">
+    <a class="brand" routerLink="/">
+      <img class="brand-logo" src="ambrosia-logo.jpg" alt="Ambrosia" width="42" height="42" />
+      <span class="brand-text">
+        <strong>Ambrosia</strong>
+        <small>Mis pedidos</small>
+      </span>
+    </a>
+
+    <a class="btn btn-ghost" routerLink="/">Volver a la tienda</a>
+  </header>
+
+  <main class="orders-main">
+    <section class="orders-head">
+      <p class="eyebrow">Historial en este dispositivo</p>
+      <h1>Mis pedidos</h1>
+      <p>
+        Guardamos aquí los recibos de los pedidos que hagas desde este navegador. No necesitas
+        crear una cuenta.
+      </p>
+    </section>
+
+    @if (items().length === 0) {
+      <section class="orders-empty">
+        <span class="orders-empty-icon">+</span>
+        <strong>Aún no tienes pedidos guardados</strong>
+        <p>Cuando hagas un pedido, su recibo aparecerá aquí para que puedas consultarlo.</p>
+        <a class="btn btn-primary" routerLink="/">Ver el menú</a>
+      </section>
+    } @else {
+      <section class="orders-card">
+        <div class="orders-card-head">
+          <div>
+            <h2>Recibos recientes</h2>
+            <p>Solo se guardan en este dispositivo.</p>
+          </div>
+          <span class="orders-count">{{ count() }}</span>
+        </div>
+
+        <div class="orders-list">
+          @for (receipt of items(); track receipt.accessToken) {
+            <a class="order-row" [routerLink]="['/recibo', receipt.accessToken]">
+              <div class="order-row-main">
+                <span class="order-row-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" stroke-linejoin="round" />
+                    <path d="M9 8h6M9 12h6" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <div>
+                  <strong>{{ receipt.number }}</strong>
+                  <span>{{ formatDate(receipt.issuedAt) }}</span>
+                </div>
+              </div>
+
+              <div class="order-row-side">
+                <strong>{{ receipt.total | cop }}</strong>
+                <span class="order-status {{ statusClass(receipt.paymentStatus) }}">
+                  {{ statusLabel(receipt.paymentStatus) }}
+                </span>
+              </div>
+
+              <span class="order-open">
+                Ver recibo
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </a>
+          }
+        </div>
+
+        <button class="orders-clear" type="button" (click)="clearHistory()">
+          Borrar historial de este dispositivo
+        </button>
+      </section>
+    }
+  </main>
+</div>

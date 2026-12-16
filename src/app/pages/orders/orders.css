@@ -1,0 +1,347 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.orders-page {
+  min-height: 100dvh;
+  padding-bottom: 3rem;
+  background:
+    radial-gradient(circle at 10% 0%, rgba(255, 106, 0, 0.12), transparent 34%), var(--bg);
+  color: var(--white);
+}
+
+.orders-topbar {
+  display: flex;
+  width: min(980px, 100%);
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 auto;
+  padding: 1.2rem 1.5rem;
+}
+
+.orders-topbar .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.orders-topbar .brand-logo {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.brand-text strong {
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.brand-text small {
+  color: var(--muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.orders-main {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2rem;
+}
+
+.orders-head {
+  margin-bottom: 1.2rem;
+}
+
+.eyebrow {
+  margin-bottom: 0.3rem;
+  color: var(--orange);
+  font-family: var(--font-head);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.orders-head h1 {
+  margin-bottom: 0.45rem;
+  font-family: var(--font-head);
+  font-size: clamp(1.7rem, 5vw, 2.4rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.orders-head p:last-child {
+  max-width: 560px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.orders-empty,
+.orders-card {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+}
+
+.orders-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  min-height: 260px;
+  place-content: center;
+  text-align: center;
+}
+
+.orders-empty-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0.3rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+  color: var(--yellow);
+  font-size: 1.6rem;
+}
+
+.orders-empty strong {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+}
+
+.orders-empty p {
+  max-width: 360px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.orders-empty .btn {
+  margin-top: 0.7rem;
+}
+
+.orders-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.orders-card-head h2 {
+  font-family: var(--font-head);
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.orders-card-head p {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.orders-count {
+  display: grid;
+  min-width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(255, 196, 0, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 196, 0, 0.1);
+  color: var(--yellow);
+  font-family: var(--font-head);
+  font-weight: 800;
+}
+
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.order-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.order-row:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 196, 0, 0.26);
+}
+
+.order-row-main {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.order-row-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #191919;
+  color: var(--yellow);
+}
+
+.order-row-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.order-row-main div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.order-row-main strong {
+  overflow: hidden;
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-row-main div span {
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.order-row-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.22rem;
+}
+
+.order-row-side > strong {
+  color: var(--yellow);
+  font-family: var(--font-head);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.order-status {
+  padding: 0.18rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.order-status.pendiente {
+  background: rgba(255, 196, 0, 0.14);
+  color: #ffd85e;
+}
+
+.order-status.pagado {
+  background: rgba(74, 222, 128, 0.13);
+  color: #86efac;
+}
+
+.order-status.cancelado {
+  background: rgba(248, 113, 113, 0.13);
+  color: #fca5a5;
+}
+
+.order-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #ffd85e;
+  font-family: var(--font-head);
+  font-size: 0.66rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.order-open svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s ease;
+}
+
+.order-row:hover .order-open svg {
+  transform: translateX(2px);
+}
+
+.orders-clear {
+  display: block;
+  margin: 1rem auto 0;
+  padding: 0.3rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.orders-clear:hover {
+  color: var(--white);
+}
+
+@media (max-width: 560px) {
+  .orders-topbar {
+    padding: 1rem;
+  }
+
+  .orders-topbar .btn {
+    padding: 0.55rem 0.8rem;
+    font-size: 0.8rem;
+  }
+
+  .orders-main {
+    padding: 1rem 0.8rem 2rem;
+  }
+
+  .orders-card,
+  .orders-empty {
+    padding: 1.1rem;
+    border-radius: 18px;
+  }
+
+  .order-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .order-open {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}

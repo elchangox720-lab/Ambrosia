@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
-import { Receipt, ReceiptSummary } from './models';
+import { Receipt } from './models';
 import { ReceiptService } from './receipt.service';
 
 describe('ReceiptService', () => {
@@ -64,26 +64,5 @@ describe('ReceiptService', () => {
     request.flush({ receipt });
 
     expect(result?.number).toBe(receipt.number);
-  });
-
-  it('lista los recibos del cliente autenticado', () => {
-    const summaries: ReceiptSummary[] = [
-      {
-        _id: receipt._id,
-        number: receipt.number,
-        accessToken: receipt.accessToken,
-        issuedAt: receipt.issuedAt,
-        total: receipt.total,
-        paymentStatus: receipt.payment.status,
-      },
-    ];
-    let result: ReceiptSummary[] | undefined;
-    service.mine().subscribe((value) => (result = value));
-
-    const request = httpMock.expectOne(`${environment.apiUrl}/receipts`);
-    expect(request.request.method).toBe('GET');
-    request.flush({ receipts: summaries });
-
-    expect(result).toEqual(summaries);
   });
 });

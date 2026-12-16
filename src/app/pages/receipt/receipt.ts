@@ -1,8 +1,8 @@
 import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AuthService } from '../../core/auth.service';
 import { customizationSummary } from '../../core/customization';
 import { ItemCustomization, Receipt, ReceiptStatus } from '../../core/models';
+import { OrderHistoryService } from '../../core/order-history.service';
 import { ReceiptService } from '../../core/receipt.service';
 import { CopPipe } from '../../shared/cop.pipe';
 
@@ -15,7 +15,7 @@ import { CopPipe } from '../../shared/cop.pipe';
 export class ReceiptPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly receipts = inject(ReceiptService);
-  protected readonly auth = inject(AuthService);
+  private readonly orderHistory = inject(OrderHistoryService);
   private readonly receiptSheet = viewChild<ElementRef<HTMLElement>>('receiptSheet');
 
   protected readonly receipt = signal<Receipt | null>(null);
@@ -44,6 +44,7 @@ export class ReceiptPage implements OnInit {
 
     this.receipts.getByToken(token).subscribe({
       next: (receipt) => {
+        this.orderHistory.rememberReceipt(receipt);
         this.receipt.set(receipt);
         this.loading.set(false);
         void this.renderQr(receipt);

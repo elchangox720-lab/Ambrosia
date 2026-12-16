@@ -2,7 +2,6 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthService } from '../core/auth.service';
 import { CartService } from '../core/cart.service';
 import { customizationSummary } from '../core/customization';
 import { DeliveryService } from '../core/delivery.service';
@@ -15,6 +14,7 @@ import {
   ItemCustomization,
   PaymentMethod,
 } from '../core/models';
+import { OrderHistoryService } from '../core/order-history.service';
 import { OrderService } from '../core/order.service';
 import { RESTAURANT } from '../core/restaurant';
 import { ToastService } from '../core/toast.service';
@@ -291,23 +291,6 @@ interface SavedCustomer {
                 </button>
               </div>
 
-              <label class="check privacy-check">
-                <input
-                  type="checkbox"
-                  name="privacyAccepted"
-                  [(ngModel)]="form.privacyAccepted"
-                  (ngModelChange)="touch('privacyAccepted')"
-                />
-                <span>
-                  Acepto la
-                  <a href="/privacidad" target="_blank" rel="noopener">política de privacidad</a>
-                  y el uso de mis datos únicamente para gestionar este pedido. *
-                </span>
-              </label>
-              @if (fieldError('privacyAccepted')) {
-                <small class="field-error">{{ fieldError('privacyAccepted') }}</small>
-              }
-
               @if (error()) {
                 <p class="form-error">{{ error() }}</p>
               }
@@ -326,11 +309,7 @@ interface SavedCustomer {
                 }
               </button>
 
-              @if (missing() > 0) {
-                <p class="form-hint form-hint--warning">
-                  Te faltan <strong>{{ missing() | cop }}</strong> para el pedido mínimo.
-                </p>
-              } @else if (!serviceStatus()?.isOpen && !canSchedule()) {
+              @if (!serviceStatus()?.isOpen && !canSchedule()) {
                 <p class="form-hint form-hint--warning">
                   El pedido está deshabilitado fuera del horario de atención.
                 </p>
@@ -377,8 +356,6 @@ interface SavedCustomer {
                 <strong>
                   @if (form.deliveryType === 'recoger') {
                     No aplica
-                  } @else if (freeDeliveryApplied()) {
-                    Gratis
                   } @else {
                     {{ deliveryFee() | cop }}
                   }
@@ -387,12 +364,6 @@ interface SavedCustomer {
               <div class="row total">
                 <span>Total</span><strong>{{ total() | cop }}</strong>
               </div>
-
-              @if (form.deliveryType === 'domicilio' && freeDeliveryRemaining() > 0) {
-                <p class="summary-hint">
-                  Agrega {{ freeDeliveryRemaining() | cop }} más y tu domicilio es gratis.
-                </p>
-              }
 
               <div class="summary-estimate">
                 <span>Tiempo estimado</span>
@@ -424,8 +395,8 @@ interface SavedCustomer {
 export class CheckoutComponent implements OnInit {
   readonly ui = inject(UiService);
   readonly cart = inject(CartService);
-  private readonly auth = inject(AuthService);
   private readonly orders = inject(OrderService);
+  private readonly orderHistory = inject(OrderHistoryService);
   private readonly delivery = inject(DeliveryService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -478,17 +449,16 @@ export class CheckoutComponent implements OnInit {
   );
 
   form = {
-    name: this.auth.user()?.name || '',
+    name: '',
     identification: '',
-    phone: this.auth.user()?.phone || '',
-    address: this.auth.user()?.address || '',
+    phone: '',
+    address: '',
     neighborhoodId: '',
     otherNeighborhood: '',
     references: '',
     deliveryType: 'domicilio' as DeliveryType,
     paymentMethod: 'Efectivo' as PaymentMethod,
     notes: '',
-    privacyAccepted: false,
     remember: true,
     scheduledEnabled: false,
     scheduledFor: '',
@@ -529,40 +499,9 @@ export class CheckoutComponent implements OnInit {
     return this.form.deliveryType === 'domicilio' ? 'Domicilio' : 'Recoger en el local';
   }
 
-  protected get minimum(): number {
-    const settings = this.settings();
-    if (!settings) return 0;
-    return this.form.deliveryType === 'domicilio'
-      ? settings.minOrderDelivery
-      : settings.minOrderPickup;
-  }
-
-  protected missing(): number {
-    return Math.max(0, this.minimum - this.cart.subtotal());
-  }
-
   protected deliveryFee(): number {
     if (this.form.deliveryType === 'recoger') return 0;
-    const zone = this.coverageZone;
-    if (!zone) return 0;
-    return this.freeDeliveryApplied() ? 0 : zone.fee;
-  }
-
-  protected freeDeliveryApplied(): boolean {
-    const settings = this.settings();
-    return Boolean(
-      this.form.deliveryType === 'domicilio' &&
-        settings &&
-        settings.freeDeliveryFrom > 0 &&
-        this.cart.subtotal() >= settings.freeDeliveryFrom,
-    );
-  }
-
-  protected freeDeliveryRemaining(): number {
-    const settings = this.settings();
-    if (!settings || this.form.deliveryType !== 'domicilio') return 0;
-    if (settings.freeDeliveryFrom <= 0) return 0;
-    return Math.max(0, settings.freeDeliveryFrom - this.cart.subtotal());
+    return this.coverageZone?.fee ?? 0;
   }
 
   protected total(): number {
@@ -606,7 +545,6 @@ export class CheckoutComponent implements OnInit {
 
   protected canSubmit(): boolean {
     if (!this.config() || this.cart.items().length === 0) return false;
-    if (this.missing() > 0 || !this.form.privacyAccepted) return false;
     if (!this.serviceStatus()?.isOpen && !this.form.scheduledEnabled) return false;
     if (this.form.deliveryType === 'domicilio' && !this.coverageZone) return false;
     return this.validFields();
@@ -657,9 +595,6 @@ export class CheckoutComponent implements OnInit {
       this.form.references.trim().length < 3
     ) {
       return 'Agrega una referencia para ubicar tu dirección.';
-    }
-    if (field === 'privacyAccepted' && !this.form.privacyAccepted) {
-      return 'Debes aceptar la política de privacidad.';
     }
     if (
       field === 'scheduledFor' &&
@@ -722,11 +657,6 @@ export class CheckoutComponent implements OnInit {
       return;
     }
 
-    if (this.missing() > 0) {
-      this.error.set(`Te faltan ${this.formatMoney(this.missing())} para el pedido mínimo.`);
-      return;
-    }
-
     const service = this.serviceStatus();
 
     if (!service?.isOpen && !this.form.scheduledEnabled) {
@@ -782,7 +712,6 @@ export class CheckoutComponent implements OnInit {
       total: this.total(),
       paymentMethod: this.form.paymentMethod,
       scheduledFor: useSchedule ? this.form.scheduledFor : undefined,
-      privacyAccepted: true,
     };
 
     this.sending.set(true);
@@ -793,6 +722,10 @@ export class CheckoutComponent implements OnInit {
       .subscribe({
         next: (response) => {
           const receiptToken = response.receipt?.accessToken;
+
+          if (response.receipt) {
+            this.orderHistory.rememberReceipt(response.receipt);
+          }
 
           if (!response.whatsappSent && !receiptToken) {
             this.error.set('No se pudo guardar el pedido. Intenta de nuevo.');
@@ -848,7 +781,6 @@ export class CheckoutComponent implements OnInit {
   private validFields(): boolean {
     if (this.form.name.trim().length < 2) return false;
     if (!this.validPhone()) return false;
-    if (!this.form.privacyAccepted) return false;
     if (this.form.deliveryType === 'domicilio') {
       if (!this.coverageZone) return false;
       if (this.form.address.trim().length < 5) return false;
@@ -905,11 +837,4 @@ export class CheckoutComponent implements OnInit {
     )}:${pad(date.getMinutes())}`;
   }
 
-  private formatMoney(value: number): string {
-    return new Intl.NumberFormat('es-CO', {
-      style: 'currency',
-      currency: 'COP',
-      maximumFractionDigits: 0,
-    }).format(value);
-  }
 }

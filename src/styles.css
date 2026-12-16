@@ -2006,10 +2006,6 @@ section {
   cursor: pointer;
 }
 
-.privacy-check a {
-  color: var(--yellow);
-}
-
 .form-hint--warning {
   color: #ffd28f;
 }
@@ -2065,13 +2061,6 @@ section {
 .summary-customer small {
   color: var(--muted);
   font-size: 0.7rem;
-}
-
-.summary-hint {
-  margin: 0.35rem 0 0.6rem;
-  color: #ffd28f;
-  font-size: 0.72rem;
-  line-height: 1.4;
 }
 
 .segmented {

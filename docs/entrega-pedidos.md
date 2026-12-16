@@ -4,9 +4,9 @@ Este documento resume la implementación del módulo de domicilio y recogida de 
 
 ## Arquitectura
 
-- `ambrosia.BKND/src/models/RestaurantSettings.js`: configuración única de mínimos, horarios, pausa, tiempos y parámetros de distancia.
+- `ambrosia.BKND/src/models/RestaurantSettings.js`: configuración única de horarios, pausa, tiempos y parámetros de distancia.
 - `ambrosia.BKND/src/models/DeliveryZone.js`: barrios con costo y tiempo de entrega.
-- `ambrosia.BKND/src/services/delivery.service.js`: cálculo de cobertura, envío, mínimos, horario y tiempo estimado.
+- `ambrosia.BKND/src/services/delivery.service.js`: cálculo de cobertura, envío, horario y tiempo estimado.
 - `ambrosia.BKND/src/routes/delivery.routes.js`: API pública y administrativa de entrega.
 - `ambrosia.BKND/src/routes/orders.routes.js`: validación final del pedido y recálculo de precios.
 - `ambrosia/src/app/core/delivery.service.ts`: cliente Angular de configuración y administración.
@@ -24,7 +24,7 @@ Este documento resume la implementación del módulo de domicilio y recogida de 
 ### Administración
 
 - `GET /api/delivery/admin`: configuración completa y estado actual.
-- `PUT /api/delivery/admin/settings`: guarda mínimos, tiempos, horario, fechas cerradas y modo de envío.
+- `PUT /api/delivery/admin/settings`: guarda tiempos, horario, fechas cerradas y modo de envío.
 - `POST /api/delivery/admin/pause`: pausa o reactiva pedidos.
 - `POST /api/delivery/admin/delay`: aumenta la demora en minutos.
 - `GET /api/delivery/admin/zones`: lista barrios.
@@ -38,9 +38,6 @@ Este documento resume la implementación del módulo de domicilio y recogida de 
 ```json
 {
   "deliveryMode": "barrio",
-  "minOrderDelivery": 25000,
-  "minOrderPickup": 15000,
-  "freeDeliveryFrom": 60000,
   "prepMinMinutes": 20,
   "prepMaxMinutes": 30,
   "extraDelayMinutes": 0,
@@ -68,8 +65,8 @@ Este documento resume la implementación del módulo de domicilio y recogida de 
 ## Reglas de servidor
 
 - El horario se valida con la zona horaria `America/Bogota`, no con la hora del dispositivo.
-- El pedido mínimo se calcula sobre el subtotal de productos, sin envío.
-- El costo de envío se toma del barrio activo y se vuelve cero si el subtotal alcanza el valor configurado.
+- No hay monto mínimo de compra para realizar un pedido.
+- El costo de envío se toma siempre del barrio activo; no se aplican envíos gratis por monto.
 - Un pedido a domicilio exige barrio, dirección y referencias.
 - El teléfono se normaliza a celular colombiano de 10 dígitos que empiece por 3.
 - Se permiten máximo 3 pedidos por teléfono en 10 minutos.
@@ -80,7 +77,7 @@ Este documento resume la implementación del módulo de domicilio y recogida de 
 
 1. Pedido a domicilio con barrio activo: debe mostrar costo de envío y tiempo estimado.
 2. Pedido con barrio inactivo o sin barrio: debe bloquear el envío.
-3. Pedido por debajo del mínimo: debe mostrar cuánto falta y bloquear el botón.
+3. Pedido pequeño: debe permitirse sin mínimo de compra y cobrar el domicilio del barrio.
 4. Pedido fuera de horario: debe mostrar “Estamos cerrados...” y bloquear, salvo pedido programado habilitado.
 5. Pedido programado dentro del horario: debe aceptarse y guardar la fecha.
 6. Pedido pausado: debe rechazarse con mensaje de pausa.
@@ -88,6 +85,5 @@ Este documento resume la implementación del módulo de domicilio y recogida de 
 8. Precios alterados desde el navegador: el total debe recalcularse con precios reales.
 9. Envío alterado desde el navegador: el servidor debe ignorarlo y usar el barrio.
 10. Pedido para recoger: debe mostrar dirección del local, tiempo de preparación, código y QR.
-11. Barrio con envío gratis por compra mínima: debe mostrar “Gratis”.
-12. Panel: crear, editar y desactivar barrio; pausar pedidos; sumar demora; guardar horarios.
-13. Panel: buscar pedido de recogida por código de recibo o código de recogida.
+11. Panel: crear, editar y desactivar barrio; pausar pedidos; sumar demora; guardar horarios.
+12. Panel: buscar pedido de recogida por código de recibo o código de recogida.

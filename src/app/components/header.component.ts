@@ -68,8 +68,8 @@ import { UiService } from '../core/ui.service';
                 stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
+                <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" />
+                <path d="M9 8h6M9 12h6" />
               </svg>
             }
             <span class="account-label">{{ accountLabel() }}</span>
@@ -119,35 +119,17 @@ export class HeaderComponent {
   readonly scrolled = signal(false);
 
   accountLink(): string {
-    if (this.auth.canAccessPanel()) {
-      return '/admin';
-    }
-
-    return this.auth.isAuthenticated() ? '/cuenta' : '/cuenta/login';
+    return this.auth.canAccessPanel() ? '/admin' : '/pedidos';
   }
 
   accountLabel(): string {
-    if (this.auth.canAccessPanel()) {
-      return 'Panel';
-    }
-
-    const user = this.auth.user();
-
-    if (!user || !this.auth.isAuthenticated()) {
-      return 'Ingresar a la cuenta';
-    }
-
-    return user.name?.trim().split(/\s+/)[0] || 'Mi cuenta';
+    return this.auth.canAccessPanel() ? 'Panel' : 'Mis pedidos';
   }
 
   accountAria(): string {
-    if (this.auth.canAccessPanel()) {
-      return 'Abrir panel de administración';
-    }
-
-    return this.auth.isAuthenticated()
-      ? 'Abrir mi cuenta'
-      : 'Ingresar a la cuenta';
+    return this.auth.canAccessPanel()
+      ? 'Abrir panel de administración'
+      : 'Ver mis pedidos';
   }
 
   @HostListener('window:scroll')

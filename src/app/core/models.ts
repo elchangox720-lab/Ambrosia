@@ -119,9 +119,6 @@ export interface DeliveryDaySchedule {
 
 export interface DeliverySettings {
   deliveryMode: 'barrio' | 'distance';
-  minOrderDelivery: number;
-  minOrderPickup: number;
-  freeDeliveryFrom: number;
   prepMinMinutes: number;
   prepMaxMinutes: number;
   extraDelayMinutes: number;
@@ -178,7 +175,6 @@ export interface CustomerOrder {
   total: number;
   paymentMethod: PaymentMethod;
   scheduledFor?: string;
-  privacyAccepted: boolean;
 }
 
 export interface DeliveryOrderSummary {

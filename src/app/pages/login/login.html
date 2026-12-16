@@ -7,16 +7,16 @@
       <img class="brand-logo" src="ambrosia-logo.jpg" alt="Ambrosia" width="52" height="52" />
       <span class="brand-copy">
         <strong>Ambrosia</strong>
-        <small>Tu cuenta</small>
+        <small>Acceso administrativo</small>
       </span>
     </a>
 
     <div class="visual-copy">
-      <p class="eyebrow">Acceso a tu cuenta</p>
-      <h1>Tu cuenta, a un paso.</h1>
+      <p class="eyebrow">Acceso al panel</p>
+      <h1>Administra Ambrosia.</h1>
       <p>
-        Ingresa para consultar tus pedidos. Si eres administrador, irás directo
-        al panel de Ambrosia.
+        Ingresa con tu cuenta autorizada para gestionar pedidos, productos y
+        configuración del restaurante.
       </p>
     </div>
 
@@ -29,7 +29,7 @@
       </span>
       <div>
         <strong>Acceso seguro</strong>
-        <p>Clientes y administradores usan el mismo acceso. El rol se valida en el servidor.</p>
+        <p>Solo administradores y personal autorizado pueden ingresar. El rol se valida en el servidor.</p>
       </div>
     </div>
 
@@ -41,16 +41,15 @@
       <div class="mobile-brand">
         <img class="brand-logo" src="ambrosia-logo.jpg" alt="Ambrosia" width="48" height="48" />
         <span class="brand-copy">
-          <strong>Ambrosia</strong>
-          <small>Tu cuenta</small>
-        </span>
-      </div>
+        <strong>Ambrosia</strong>
+        <small>Acceso administrativo</small>
+      </span>
+    </div>
 
-      <p class="eyebrow">Bienvenido</p>
-      <h2 id="login-title">Inicia sesión</h2>
+      <p class="eyebrow">Panel administrativo</p>
+      <h2 id="login-title">Acceso autorizado</h2>
       <p class="login-subtitle">
-        Usa tu correo y contraseña. El sistema detectará si eres cliente o
-        administrador.
+        Ingresa con tu correo y contraseña de administrador o personal autorizado.
       </p>
 
       @if (error()) {
@@ -126,20 +125,16 @@
             <span class="auth-spinner"></span>
             Ingresando...
           } @else {
-            Ingresar a la cuenta
+            Ingresar al panel
           }
         </button>
       </form>
 
       <p class="auth-alt">
-        ¿No tienes cuenta?
-        <a class="auth-link" routerLink="/cuenta/registro">Crear cuenta</a>
-      </p>
-      <p class="auth-alt">
         <a class="auth-link" routerLink="/">Volver a la tienda</a>
       </p>
 
-      <p class="login-foot">El acceso de administrador se valida en el servidor.</p>
+      <p class="login-foot">Solo cuentas administrativas autorizadas pueden acceder.</p>
     </section>
   </main>
 </div>

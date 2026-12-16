@@ -18,7 +18,6 @@ interface OrderResponse {
     deliveryType: 'domicilio' | 'recoger';
     neighborhood: string;
     deliveryFee: number;
-    freeDeliveryApplied: boolean;
     estimatedMin: number;
     estimatedMax: number;
     estimatedLabel: string;

@@ -9,8 +9,17 @@ import { AuthService } from './auth.service';
 
 const RETRIED_AFTER_REFRESH = new HttpContextToken<boolean>(() => false);
 
+function isAdminRequest(url: string): boolean {
+  return /\/api\/admin(?:\/|$)/.test(url) || url.includes('/auth/me');
+}
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
+
+  if (!isAdminRequest(req.url)) {
+    return next(req);
+  }
+
   const token = auth.token();
   const authReq = token
     ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
@@ -20,7 +29,6 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: unknown) => {
       const isAuthAttempt =
         req.url.includes('/auth/login') ||
-        req.url.includes('/auth/register') ||
         req.url.includes('/auth/refresh') ||
         req.url.includes('/auth/me');
 

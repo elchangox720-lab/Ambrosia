@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuestGuard, customerGuard } from './core/auth.guard';
+import { adminGuard, authGuestGuard } from './core/auth.guard';
 import { Home } from './pages/home/home';
 
 export const routes: Routes = [
@@ -13,19 +13,12 @@ export const routes: Routes = [
     path: 'cuenta/login',
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
     canActivate: [authGuestGuard],
-    title: 'Ingresar a tu cuenta | Ambrosia Club Coffee',
+    title: 'Acceso administrativo | Ambrosia Club Coffee',
   },
   {
-    path: 'cuenta/registro',
-    loadComponent: () =>
-      import('./pages/customer-register/customer-register').then((m) => m.CustomerRegister),
-    canActivate: [authGuestGuard],
-  },
-  {
-    path: 'cuenta',
-    loadComponent: () => import('./pages/account/account').then((m) => m.Account),
-    canActivate: [customerGuard],
-    pathMatch: 'full',
+    path: 'pedidos',
+    loadComponent: () => import('./pages/orders/orders').then((m) => m.OrdersPage),
+    title: 'Mis pedidos | Ambrosia Club Coffee',
   },
   {
     path: 'recibo/:token',
