@@ -95,7 +95,13 @@ export interface OrderItem {
 
 export type PaymentMethod = 'Efectivo' | 'Nequi' | 'Daviplata' | 'Transferencia' | 'Tarjeta';
 export type ReceiptStatus = 'PAGADO' | 'PENDIENTE' | 'CANCELADO';
+export type OrderStatus = 'nuevo' | 'en_preparacion' | 'listo' | 'entregado' | 'cancelado';
 export type DeliveryType = 'domicilio' | 'recoger';
+
+export interface OrderStatusHistoryEntry {
+  status: OrderStatus;
+  at: string;
+}
 
 export interface DeliveryZone {
   id: string;
@@ -249,6 +255,15 @@ export interface Receipt {
     amountReceived: number;
     balanceDue: number;
   };
+  order?: {
+    status: OrderStatus;
+    paymentStatus: ReceiptStatus;
+    statusHistory?: OrderStatusHistoryEntry[];
+    whatsappStatus?: string;
+    paymentUpdatedAt?: string | null;
+    createdAt?: string;
+    updatedAt?: string;
+  };
 }
 
 export interface ReceiptSummary {
@@ -258,10 +273,12 @@ export interface ReceiptSummary {
   issuedAt: string;
   total: number;
   paymentStatus: ReceiptStatus;
+  orderStatus: OrderStatus;
 }
 
 export interface OrderPayload extends CustomerOrder {
   whatsappMessage?: string;
+  clientOrderId?: string;
 }
 
 export interface Testimonial {

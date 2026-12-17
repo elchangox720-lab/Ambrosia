@@ -278,6 +278,33 @@
   color: #fca5a5;
 }
 
+.order-status.nuevo {
+  background: rgba(255, 196, 0, 0.14);
+  color: #ffd85e;
+}
+
+.order-status.en_preparacion {
+  background: rgba(96, 165, 250, 0.16);
+  color: #93c5fd;
+}
+
+.order-status.listo {
+  background: rgba(74, 222, 128, 0.13);
+  color: #86efac;
+}
+
+.order-status.entregado {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e5e7eb;
+}
+
+.order-payment {
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .order-open {
   display: inline-flex;
   align-items: center;

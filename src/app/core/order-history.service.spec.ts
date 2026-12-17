@@ -12,6 +12,7 @@ describe('OrderHistoryService', () => {
     issuedAt: '2026-12-02T12:00:00.000Z',
     total: 30000,
     paymentStatus: 'PENDIENTE',
+    orderStatus: 'nuevo',
   };
 
   beforeEach(() => {
@@ -32,6 +33,45 @@ describe('OrderHistoryService', () => {
     const stored = JSON.parse(localStorage.getItem('ambrosia-order-history') || '[]');
     expect(stored.length).toBe(1);
     expect(stored[0].accessToken).toBe(summary.accessToken);
+  });
+
+  it('actualiza el estado del pedido sin duplicar el recibo', () => {
+    service.remember(summary);
+    service.syncReceipt({
+      _id: 'r1',
+      orderId: 'o1',
+      number: summary.number,
+      accessToken: summary.accessToken,
+      issuedAt: summary.issuedAt,
+      business: {
+        name: 'Ambrosia',
+        nit: '',
+        address: '',
+        phone: '',
+        email: '',
+        website: '',
+      },
+      customer: { name: 'Cliente', identification: '', phone: '', address: '' },
+      deliveryType: 'recoger',
+      notes: '',
+      items: [],
+      subtotal: summary.total,
+      discount: 0,
+      deliveryFee: 0,
+      additionalFees: 0,
+      total: summary.total,
+      payment: {
+        method: 'Efectivo',
+        status: 'PAGADO',
+        amountReceived: summary.total,
+        balanceDue: 0,
+      },
+      order: { status: 'listo', paymentStatus: 'PAGADO' },
+    });
+
+    expect(service.count()).toBe(1);
+    expect(service.items()[0].orderStatus).toBe('listo');
+    expect(service.items()[0].paymentStatus).toBe('PAGADO');
   });
 
   it('borra el historial del dispositivo', () => {

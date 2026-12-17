@@ -1,7 +1,7 @@
-import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { customizationSummary } from '../../core/customization';
-import { ItemCustomization, Receipt, ReceiptStatus } from '../../core/models';
+import { ItemCustomization, OrderStatus, Receipt, ReceiptStatus } from '../../core/models';
 import { OrderHistoryService } from '../../core/order-history.service';
 import { ReceiptService } from '../../core/receipt.service';
 import { CopPipe } from '../../shared/cop.pipe';
@@ -12,7 +12,7 @@ import { CopPipe } from '../../shared/cop.pipe';
   templateUrl: './receipt.html',
   styleUrl: './receipt.css',
 })
-export class ReceiptPage implements OnInit {
+export class ReceiptPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly receipts = inject(ReceiptService);
   private readonly orderHistory = inject(OrderHistoryService);
@@ -23,10 +23,22 @@ export class ReceiptPage implements OnInit {
   protected readonly error = signal('');
   protected readonly qrCode = signal('');
   protected readonly notice = signal('');
-  protected readonly whatsappUrl = signal('');
   protected readonly downloading = signal(false);
+  protected readonly orderSteps: ReadonlyArray<{ status: OrderStatus; label: string }> = [
+    { status: 'nuevo', label: 'Pedido recibido' },
+    { status: 'en_preparacion', label: 'En preparación' },
+    { status: 'listo', label: 'Listo' },
+    { status: 'entregado', label: 'Entregado' },
+  ];
 
   private noticeTimer?: ReturnType<typeof setTimeout>;
+  private pollTimer?: ReturnType<typeof setInterval>;
+  private token = '';
+  private readonly visibilityHandler = (): void => {
+    if (document.visibilityState === 'visible' && this.receipt()) {
+      this.refresh(true);
+    }
+  };
 
   ngOnInit(): void {
     const token = this.route.snapshot.paramMap.get('token') || '';
@@ -37,23 +49,25 @@ export class ReceiptPage implements OnInit {
       return;
     }
 
-    const state = window.history.state as { whatsappUrl?: string } | null;
-    if (state?.whatsappUrl) {
-      this.whatsappUrl.set(state.whatsappUrl);
-    }
+    this.token = token;
 
     this.receipts.getByToken(token).subscribe({
       next: (receipt) => {
-        this.orderHistory.rememberReceipt(receipt);
-        this.receipt.set(receipt);
+        this.applyReceipt(receipt);
         this.loading.set(false);
         void this.renderQr(receipt);
+        this.startPolling(receipt);
       },
       error: () => {
         this.error.set('El recibo no existe o el enlace ya no es válido.');
         this.loading.set(false);
       },
     });
+  }
+
+  ngOnDestroy(): void {
+    this.stopPolling();
+    if (this.noticeTimer) clearTimeout(this.noticeTimer);
   }
 
   protected get shareUrl(): string {
@@ -96,6 +110,38 @@ export class ReceiptPage implements OnInit {
 
   protected statusClass(status: ReceiptStatus): string {
     return status.toLowerCase();
+  }
+
+  protected orderStatus(receipt: Receipt): OrderStatus {
+    return receipt.order?.status ?? 'nuevo';
+  }
+
+  protected orderStatusLabel(status: OrderStatus): string {
+    if (status === 'en_preparacion') return 'En preparación';
+    if (status === 'listo') return 'Listo para entrega';
+    if (status === 'entregado') return 'Entregado';
+    if (status === 'cancelado') return 'Pedido cancelado';
+    return 'Pedido recibido';
+  }
+
+  protected isTerminal(status: OrderStatus): boolean {
+    return status === 'entregado' || status === 'cancelado';
+  }
+
+  protected stepReached(receipt: Receipt, status: OrderStatus): boolean {
+    const history = receipt.order?.statusHistory ?? [];
+    if (history.some((entry) => entry.status === status)) return true;
+
+    const currentIndex = this.orderSteps.findIndex(
+      (step) => step.status === this.orderStatus(receipt),
+    );
+    const targetIndex = this.orderSteps.findIndex((step) => step.status === status);
+    return currentIndex >= 0 && targetIndex <= currentIndex;
+  }
+
+  protected stepAt(receipt: Receipt, status: OrderStatus): string {
+    const entry = receipt.order?.statusHistory?.find((item) => item.status === status);
+    return entry ? this.formatTrackingDate(entry.at) : '';
   }
 
   protected print(): void {
@@ -174,6 +220,56 @@ export class ReceiptPage implements OnInit {
     } finally {
       this.downloading.set(false);
     }
+  }
+
+  private applyReceipt(receipt: Receipt): void {
+    this.orderHistory.rememberReceipt(receipt);
+    this.receipt.set(receipt);
+  }
+
+  private refresh(silent: boolean): void {
+    if (!this.token) return;
+
+    this.receipts.getByToken(this.token).subscribe({
+      next: (receipt) => {
+        this.applyReceipt(receipt);
+        if (this.isTerminal(this.orderStatus(receipt))) {
+          this.stopPolling();
+        }
+      },
+      error: () => {
+        if (!silent) {
+          this.showNotice('No pudimos actualizar el estado. Intenta de nuevo.');
+        }
+      },
+    });
+  }
+
+  private startPolling(receipt: Receipt): void {
+    this.stopPolling();
+    if (this.isTerminal(this.orderStatus(receipt))) return;
+
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+    this.pollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') this.refresh(true);
+    }, 15000);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = undefined;
+    }
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+  }
+
+  private formatTrackingDate(value: string): string {
+    return new Intl.DateTimeFormat('es-CO', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(value));
   }
 
   private async renderQr(receipt: Receipt): Promise<void> {

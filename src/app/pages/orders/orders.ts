@@ -1,7 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ReceiptStatus } from '../../core/models';
+import { Subscription } from 'rxjs';
+import { OrderStatus, ReceiptStatus } from '../../core/models';
 import { OrderHistoryService } from '../../core/order-history.service';
+import { ReceiptService } from '../../core/receipt.service';
 import { CopPipe } from '../../shared/cop.pipe';
 
 @Component({
@@ -10,11 +12,28 @@ import { CopPipe } from '../../shared/cop.pipe';
   templateUrl: './orders.html',
   styleUrl: './orders.css',
 })
-export class OrdersPage {
+export class OrdersPage implements OnInit, OnDestroy {
   private readonly orderHistory = inject(OrderHistoryService);
+  private readonly receipts = inject(ReceiptService);
+  private readonly subscriptions = new Subscription();
 
   protected readonly items = this.orderHistory.items;
   protected readonly count = this.orderHistory.count;
+
+  ngOnInit(): void {
+    for (const item of this.items().slice(0, 12)) {
+      this.subscriptions.add(
+        this.receipts.getByToken(item.accessToken).subscribe({
+          next: (receipt) => this.orderHistory.syncReceipt(receipt),
+          error: () => undefined,
+        }),
+      );
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.unsubscribe();
+  }
 
   protected formatDate(value: string): string {
     return new Intl.DateTimeFormat('es-CO', {
@@ -29,8 +48,12 @@ export class OrdersPage {
     return 'Pendiente';
   }
 
-  protected statusClass(status: ReceiptStatus): string {
-    return status.toLowerCase();
+  protected orderStatusLabel(status: OrderStatus): string {
+    if (status === 'en_preparacion') return 'En preparación';
+    if (status === 'listo') return 'Listo';
+    if (status === 'entregado') return 'Entregado';
+    if (status === 'cancelado') return 'Cancelado';
+    return 'Nuevo';
   }
 
   protected clearHistory(): void {

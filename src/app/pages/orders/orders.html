@@ -56,9 +56,10 @@
 
               <div class="order-row-side">
                 <strong>{{ receipt.total | cop }}</strong>
-                <span class="order-status {{ statusClass(receipt.paymentStatus) }}">
-                  {{ statusLabel(receipt.paymentStatus) }}
+                <span class="order-status {{ receipt.orderStatus }}">
+                  {{ orderStatusLabel(receipt.orderStatus) }}
                 </span>
+                <span class="order-payment">Pago {{ statusLabel(receipt.paymentStatus) }}</span>
               </div>
 
               <span class="order-open">

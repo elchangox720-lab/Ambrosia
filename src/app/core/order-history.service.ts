@@ -1,5 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { Receipt, ReceiptStatus, ReceiptSummary } from './models';
+import {
+  OrderStatus,
+  Receipt,
+  ReceiptStatus,
+  ReceiptSummary,
+} from './models';
 
 const STORAGE_KEY = 'ambrosia-order-history';
 const MAX_ITEMS = 50;
@@ -18,7 +23,24 @@ export class OrderHistoryService {
       issuedAt: receipt.issuedAt,
       total: receipt.total,
       paymentStatus: receipt.payment.status,
+      orderStatus: receipt.order?.status ?? 'nuevo',
     });
+  }
+
+  syncReceipt(receipt: Receipt): void {
+    const index = this.itemsSignal().findIndex(
+      (item) => item.accessToken === receipt.accessToken,
+    );
+    if (index === -1) return;
+
+    const next = [...this.itemsSignal()];
+    next[index] = {
+      ...next[index],
+      total: receipt.total,
+      paymentStatus: receipt.payment.status,
+      orderStatus: receipt.order?.status ?? next[index].orderStatus,
+    };
+    this.commit(next);
   }
 
   remember(receipt: ReceiptSummary): void {
@@ -68,6 +90,7 @@ export class OrderHistoryService {
           issuedAt: String(item.issuedAt || new Date().toISOString()),
           total: Math.max(0, Math.round(Number(item.total) || 0)),
           paymentStatus: this.normalizeStatus(item.paymentStatus),
+          orderStatus: this.normalizeOrderStatus(item.orderStatus),
         }))
         .slice(0, MAX_ITEMS);
     } catch {
@@ -78,5 +101,17 @@ export class OrderHistoryService {
   private normalizeStatus(value: unknown): ReceiptStatus {
     if (value === 'PAGADO' || value === 'CANCELADO') return value;
     return 'PENDIENTE';
+  }
+
+  private normalizeOrderStatus(value: unknown): OrderStatus {
+    if (
+      value === 'en_preparacion' ||
+      value === 'listo' ||
+      value === 'entregado' ||
+      value === 'cancelado'
+    ) {
+      return value;
+    }
+    return 'nuevo';
   }
 }

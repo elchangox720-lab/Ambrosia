@@ -11,8 +11,9 @@ interface OrderResponse {
   deliveryFee: number;
   total: number;
   whatsappSent: boolean;
+  duplicate?: boolean;
   whatsappMessageId?: string;
-  whatsappMode?: 'template' | 'text' | 'redirect';
+  whatsappMode?: 'template' | 'text' | 'failed';
   whatsappMessage?: string;
   delivery?: {
     deliveryType: 'domicilio' | 'recoger';

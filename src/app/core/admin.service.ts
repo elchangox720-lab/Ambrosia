@@ -39,24 +39,93 @@ export interface AdminLowStockItem {
   lowStockThreshold: number;
 }
 
+export interface AdminOrderCustomization {
+  groupId: string;
+  groupName: string;
+  optionId: string;
+  name: string;
+  price: number;
+}
+
+export interface AdminOrderItem {
+  productId: string;
+  name: string;
+  description: string;
+  price: number;
+  qty: number;
+  notes: string;
+  stockDeducted: number;
+  customizations: AdminOrderCustomization[];
+}
+
+export interface AdminOrderStatusHistory {
+  status: string;
+  at: string;
+}
+
 export interface AdminOrder {
   _id: string;
   receiptNumber: string;
+  receiptToken: string;
   pickupCode: string;
   customerName: string;
   phone: string;
-  items: { name: string; qty: number }[];
+  identification: string;
+  items: AdminOrderItem[];
   deliveryType: string;
   neighborhood: string;
   address: string;
-  status: string;
+  references: string;
+  notes: string;
+  subtotal: number;
+  deliveryFee: number;
   total: number;
+  scheduledFor: string | null;
+  estimatedMin: number;
+  estimatedMax: number;
+  status: string;
+  statusHistory: AdminOrderStatusHistory[];
+  paymentMethod: string;
+  paymentStatus: string;
+  amountReceived: number;
+  balanceDue: number;
+  paymentUpdatedAt: string | null;
+  whatsappStatus: string;
+  whatsappError: string;
+  whatsappAttempts: number;
   createdAt: string;
 }
 
 export interface AdminOrdersResponse {
   count: number;
   orders: AdminOrder[];
+}
+
+export interface AdminOrderPaymentResponse {
+  message: string;
+  payment: {
+    paymentStatus: string;
+    amountReceived: number;
+    balanceDue: number;
+    paymentUpdatedAt: string;
+  };
+}
+
+export interface AdminOrderStatusResponse {
+  message: string;
+  order: {
+    _id: string;
+    receiptNumber: string;
+    status: string;
+    statusHistory: AdminOrderStatusHistory[];
+    inventoryRestored: boolean;
+  };
+}
+
+export interface AdminWhatsAppResponse {
+  message: string;
+  whatsappStatus: string;
+  whatsappAttempts: number;
 }
 
 export interface AdminUser {
@@ -189,10 +258,27 @@ export class AdminService {
     return this.http.get<AdminOrdersResponse>(`${environment.apiUrl}/admin/orders`, { params });
   }
 
-  updateOrderStatus(id: string, status: string): Observable<{ message: string }> {
-    return this.http.patch<{ message: string }>(
+  updateOrderStatus(id: string, status: string): Observable<AdminOrderStatusResponse> {
+    return this.http.patch<AdminOrderStatusResponse>(
       `${environment.apiUrl}/admin/orders/${id}/status`,
       { status },
+    );
+  }
+
+  updateOrderPayment(
+    id: string,
+    payload: { paymentStatus: string; amountReceived?: number },
+  ): Observable<AdminOrderPaymentResponse> {
+    return this.http.patch<AdminOrderPaymentResponse>(
+      `${environment.apiUrl}/admin/orders/${id}/payment`,
+      payload,
+    );
+  }
+
+  resendOrderWhatsApp(id: string): Observable<AdminWhatsAppResponse> {
+    return this.http.post<AdminWhatsAppResponse>(
+      `${environment.apiUrl}/admin/orders/${id}/whatsapp`,
+      {},
     );
   }
 

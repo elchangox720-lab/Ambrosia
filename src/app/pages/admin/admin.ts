@@ -327,6 +327,9 @@ export class Admin implements OnInit, OnDestroy {
   protected readonly ordersLoading = signal(false);
   protected readonly ordersFilter = signal('');
   protected readonly ordersSearch = signal('');
+  protected readonly expandedOrderId = signal('');
+  protected readonly paymentUpdating = signal('');
+  protected readonly whatsappSending = signal('');
   protected readonly users = signal<AdminUser[]>([]);
   protected readonly usersLoading = signal(false);
   protected readonly userRoleSaving = signal('');
@@ -816,7 +819,19 @@ export class Admin implements OnInit, OnDestroy {
       next: (response) => {
         this.orderUpdating.set('');
         this.adminOrders.update((orders) =>
-          orders.map((item) => (item._id === order._id ? { ...item, status } : item)),
+          orders.map((item) =>
+            item._id === order._id
+              ? {
+                  ...item,
+                  status,
+                  statusHistory: response.order?.statusHistory ?? item.statusHistory,
+                  items:
+                    status === 'cancelado'
+                      ? item.items.map((orderItem) => ({ ...orderItem, stockDeducted: 0 }))
+                      : item.items,
+                }
+              : item,
+          ),
         );
         this.showNotice('success', response.message);
         this.loadOverview();
@@ -826,6 +841,111 @@ export class Admin implements OnInit, OnDestroy {
         this.showNotice('error', getApiError(error));
       },
     });
+  }
+
+  protected toggleOrderDetail(id: string) {
+    this.expandedOrderId.update((current) => (current === id ? '' : id));
+  }
+
+  protected setOrderPaymentAmount(order: AdminOrder, rawValue: unknown) {
+    const value = Math.max(0, Math.round(Number(rawValue) || 0));
+    this.adminOrders.update((orders) =>
+      orders.map((item) =>
+        item._id === order._id ? { ...item, amountReceived: value } : item,
+      ),
+    );
+  }
+
+  protected updateOrderPayment(order: AdminOrder, paymentStatus: string) {
+    if (!paymentStatus || this.paymentUpdating()) return;
+
+    const amount = Math.max(0, Math.round(Number(order.amountReceived) || 0));
+    const payload =
+      paymentStatus === 'PAGADO'
+        ? { paymentStatus, amountReceived: Math.max(0, Math.round(Number(order.total) || 0)) }
+        : { paymentStatus, amountReceived: amount };
+
+    this.paymentUpdating.set(order._id);
+    this.adminService.updateOrderPayment(order._id, payload).subscribe({
+      next: (response) => {
+        this.paymentUpdating.set('');
+        this.adminOrders.update((orders) =>
+          orders.map((item) =>
+            item._id === order._id
+              ? {
+                  ...item,
+                  paymentStatus: response.payment.paymentStatus,
+                  amountReceived: response.payment.amountReceived,
+                  balanceDue: response.payment.balanceDue,
+                  paymentUpdatedAt: response.payment.paymentUpdatedAt,
+                }
+              : item,
+          ),
+        );
+        this.showNotice('success', response.message);
+        this.loadOverview();
+      },
+      error: (error) => {
+        this.paymentUpdating.set('');
+        this.showNotice('error', getApiError(error));
+      },
+    });
+  }
+
+  protected resendOrderWhatsApp(order: AdminOrder) {
+    if (this.whatsappSending()) return;
+
+    this.whatsappSending.set(order._id);
+    this.adminService.resendOrderWhatsApp(order._id).subscribe({
+      next: (response) => {
+        this.whatsappSending.set('');
+        this.adminOrders.update((orders) =>
+          orders.map((item) =>
+            item._id === order._id
+              ? {
+                  ...item,
+                  whatsappStatus: response.whatsappStatus,
+                  whatsappAttempts: response.whatsappAttempts,
+                  whatsappError: '',
+                }
+              : item,
+          ),
+        );
+        this.showNotice('success', response.message);
+      },
+      error: (error) => {
+        this.whatsappSending.set('');
+        this.showNotice('error', getApiError(error));
+        this.loadOrders();
+      },
+    });
+  }
+
+  protected paymentStatusLabel(status: string): string {
+    if (status === 'PAGADO') return 'Pagado';
+    if (status === 'CANCELADO') return 'Cancelado';
+    return 'Pendiente';
+  }
+
+  protected paymentStatusClass(status: string): string {
+    const key = status === 'PAGADO' ? 'pagado' : status === 'CANCELADO' ? 'cancelado' : 'pendiente';
+    return `status-pill status-pill--${key}`;
+  }
+
+  protected whatsappStatusLabel(status: string): string {
+    if (status === 'sent') return 'Enviado';
+    if (status === 'failed') return 'Falló el envío';
+    if (status === 'redirect') return 'Pendiente de envío';
+    if (status === 'not_configured') return 'No configurado';
+    return 'Sin registro';
+  }
+
+  protected itemSubtotal(item: { price: number; qty: number }): number {
+    return Math.max(0, Math.round(Number(item.price) || 0)) * Math.max(1, Number(item.qty) || 1);
+  }
+
+  protected receiptUrl(order: AdminOrder): string {
+    return order.receiptToken ? `/recibo/${order.receiptToken}` : '';
   }
 
   protected orderStatusLabel(status: string): string {

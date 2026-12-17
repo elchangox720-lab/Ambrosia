@@ -958,10 +958,25 @@
             <span>Pedido</span><span>Cliente</span><span>Productos</span><span>Total</span><span>Estado</span>
           </div>
           @for (order of adminOrders(); track order._id) {
-            <article class="order-admin-row">
+            <article
+              class="order-admin-row"
+              [class.order-admin-row--expanded]="expandedOrderId() === order._id"
+            >
               <div class="order-admin-row__id">
-                <strong>{{ order.receiptNumber || order.pickupCode || 'Pedido' }}</strong>
-                <small>{{ formatOrderDate(order.createdAt) }}</small>
+                <button
+                  type="button"
+                  class="order-id-toggle"
+                  (click)="toggleOrderDetail(order._id)"
+                  [attr.aria-expanded]="expandedOrderId() === order._id"
+                >
+                  <span>
+                    <strong>{{ order.receiptNumber || order.pickupCode || 'Pedido' }}</strong>
+                    <small>{{ formatOrderDate(order.createdAt) }}</small>
+                  </span>
+                  <span class="order-detail-toggle-label">
+                    {{ expandedOrderId() === order._id ? 'Ocultar' : 'Detalle' }}
+                  </span>
+                </button>
               </div>
               <div class="order-admin-row__customer">
                 <strong>{{ order.customerName }}</strong>
@@ -987,6 +1002,213 @@
                   }
                 </select>
               </div>
+
+              @if (expandedOrderId() === order._id) {
+                <div class="order-admin-detail">
+                  <div class="order-detail-grid">
+                    <section class="order-detail-card">
+                      <h3>Cliente y entrega</h3>
+                      <dl class="order-detail-list">
+                        <div>
+                          <dt>Cliente</dt>
+                          <dd>{{ order.customerName }}</dd>
+                        </div>
+                        <div>
+                          <dt>Teléfono</dt>
+                          <dd>{{ order.phone }}</dd>
+                        </div>
+                        <div>
+                          <dt>Identificación</dt>
+                          <dd>{{ order.identification || 'No registrada' }}</dd>
+                        </div>
+                        <div>
+                          <dt>Entrega</dt>
+                          <dd>{{ orderTypeLabel(order) }}</dd>
+                        </div>
+                        @if (order.deliveryType === 'domicilio') {
+                          <div>
+                            <dt>Dirección</dt>
+                            <dd>{{ order.address || 'No registrada' }}</dd>
+                          </div>
+                          <div>
+                            <dt>Barrio</dt>
+                            <dd>{{ order.neighborhood || 'No registrado' }}</dd>
+                          </div>
+                          @if (order.references) {
+                            <div>
+                              <dt>Referencias</dt>
+                              <dd>{{ order.references }}</dd>
+                            </div>
+                          }
+                        }
+                        @if (order.pickupCode) {
+                          <div>
+                            <dt>Código de recogida</dt>
+                            <dd><strong>{{ order.pickupCode }}</strong></dd>
+                          </div>
+                        }
+                        @if (order.scheduledFor) {
+                          <div>
+                            <dt>Programado</dt>
+                            <dd>{{ formatOrderDate(order.scheduledFor) }}</dd>
+                          </div>
+                        }
+                        @if (order.estimatedMin) {
+                          <div>
+                            <dt>Estimado</dt>
+                            <dd>{{ order.estimatedMin }}-{{ order.estimatedMax }} min</dd>
+                          </div>
+                        }
+                        <div>
+                          <dt>Notas</dt>
+                          <dd>{{ order.notes || 'Sin observaciones' }}</dd>
+                        </div>
+                      </dl>
+                    </section>
+
+                    <section class="order-detail-card order-detail-card--items">
+                      <h3>Productos</h3>
+                      <ul class="order-detail-items">
+                        @for (item of order.items; track $index) {
+                          <li>
+                            <div class="order-detail-item-main">
+                              <span>{{ item.qty }}×</span>
+                              <strong>{{ item.name }}</strong>
+                              <b>{{ itemSubtotal(item) | cop }}</b>
+                            </div>
+                            @if (item.customizations.length) {
+                              <ul class="order-detail-customizations">
+                                @for (customization of item.customizations; track $index) {
+                                  <li>
+                                    {{ customization.name }}
+                                    @if (customization.price > 0) {
+                                      <span>+{{ customization.price | cop }}</span>
+                                    }
+                                  </li>
+                                }
+                              </ul>
+                            }
+                            @if (item.notes) {
+                              <small>Nota: {{ item.notes }}</small>
+                            }
+                            @if (item.stockDeducted > 0) {
+                              <small>Stock descontado: {{ item.stockDeducted }}</small>
+                            }
+                          </li>
+                        }
+                      </ul>
+                      <div class="order-detail-totals">
+                        <div><span>Subtotal</span><strong>{{ order.subtotal | cop }}</strong></div>
+                        <div><span>Domicilio</span><strong>{{ order.deliveryFee | cop }}</strong></div>
+                        <div class="is-total"><span>Total</span><strong>{{ order.total | cop }}</strong></div>
+                      </div>
+                    </section>
+
+                    <section class="order-detail-card">
+                      <h3>Pago</h3>
+                      <div class="order-detail-payment-head">
+                        <span [class]="paymentStatusClass(order.paymentStatus)">
+                          {{ paymentStatusLabel(order.paymentStatus) }}
+                        </span>
+                        <small>{{ order.paymentMethod }}</small>
+                      </div>
+                      <label class="order-detail-field">
+                        <span>Monto recibido</span>
+                        <input
+                          class="field-input field-input--sm"
+                          type="number"
+                          min="0"
+                          step="100"
+                          [ngModel]="order.amountReceived"
+                          (ngModelChange)="setOrderPaymentAmount(order, $event)"
+                          [ngModelOptions]="{ standalone: true }"
+                        />
+                      </label>
+                      <label class="order-detail-field">
+                        <span>Estado del pago</span>
+                        <select
+                          class="field-input field-input--sm"
+                          [ngModel]="order.paymentStatus"
+                          (ngModelChange)="updateOrderPayment(order, $event)"
+                          [disabled]="paymentUpdating() === order._id"
+                          [ngModelOptions]="{ standalone: true }"
+                        >
+                          <option value="PENDIENTE">Pendiente</option>
+                          <option value="PAGADO">Pagado (total)</option>
+                          <option value="CANCELADO">Cancelado</option>
+                        </select>
+                      </label>
+                      <button
+                        class="admin-btn admin-btn--soft admin-btn--sm"
+                        type="button"
+                        (click)="updateOrderPayment(order, order.paymentStatus)"
+                        [disabled]="paymentUpdating() === order._id"
+                      >
+                        Guardar pago / abono
+                      </button>
+                      <div class="order-detail-payment-summary">
+                        <div><span>Recibido</span><strong>{{ order.amountReceived | cop }}</strong></div>
+                        <div><span>Saldo pendiente</span><strong>{{ order.balanceDue | cop }}</strong></div>
+                      </div>
+                      @if (order.paymentUpdatedAt) {
+                        <small class="order-detail-updated">
+                          Actualizado {{ formatOrderDate(order.paymentUpdatedAt) }}
+                        </small>
+                      }
+                    </section>
+
+                    <section class="order-detail-card">
+                      <h3>WhatsApp y seguimiento</h3>
+                      <div class="order-detail-whatsapp">
+                        <span>Estado: <strong>{{ whatsappStatusLabel(order.whatsappStatus) }}</strong></span>
+                        @if (order.whatsappAttempts > 0) {
+                          <small>Intentos: {{ order.whatsappAttempts }}</small>
+                        }
+                        @if (order.whatsappError) {
+                          <small class="order-detail-error">{{ order.whatsappError }}</small>
+                        }
+                      </div>
+                      <div class="order-detail-actions">
+                        <button
+                          class="admin-btn admin-btn--soft admin-btn--sm"
+                          type="button"
+                          (click)="resendOrderWhatsApp(order)"
+                          [disabled]="whatsappSending() === order._id"
+                        >
+                          {{ whatsappSending() === order._id ? 'Enviando...' : 'Reenviar por WhatsApp' }}
+                        </button>
+                        @if (order.receiptToken) {
+                          <a
+                            class="admin-btn admin-btn--ghost admin-btn--sm"
+                            [href]="receiptUrl(order)"
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            Ver recibo
+                          </a>
+                        }
+                      </div>
+                      <div class="order-detail-history">
+                        <h4>Historial de estados</h4>
+                        @if (order.statusHistory.length === 0) {
+                          <p class="form-hint">Sin historial registrado.</p>
+                        } @else {
+                          <ul>
+                            @for (entry of order.statusHistory; track $index) {
+                              <li>
+                                <span [class]="orderStatusClass(entry.status)">
+                                  {{ orderStatusLabel(entry.status) }}
+                                </span>
+                                <small>{{ formatOrderDate(entry.at) }}</small>
+                              </li>
+                            }
+                          </ul>
+                        }
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              }
             </article>
           }
         </div>

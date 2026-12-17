@@ -96,20 +96,54 @@
         <a class="btn btn-primary" routerLink="/">Volver a la tienda</a>
       </section>
     } @else if (receipt(); as data) {
-      @if (whatsappUrl()) {
-        <section class="receipt-redirect" aria-label="Enviar pedido por WhatsApp">
-          <div>
-            <strong>Tu pedido está guardado.</strong>
-            <span>Para que el restaurante lo reciba, envíalo por WhatsApp.</span>
-          </div>
-          <a class="receipt-redirect-button" [href]="whatsappUrl()" target="_blank" rel="noopener">
-            Enviar por WhatsApp
-          </a>
-        </section>
-      }
-
       @if (notice()) {
         <div class="receipt-toast" role="status" aria-live="polite">{{ notice() }}</div>
+      }
+
+      @if (data.order; as order) {
+        <section
+          class="tracking-card"
+          [class.tracking-card--cancelled]="order.status === 'cancelado'"
+          aria-label="Seguimiento del pedido"
+        >
+          <div class="tracking-head">
+            <div>
+              <p class="tracking-kicker">Seguimiento del pedido</p>
+              <h2>{{ orderStatusLabel(order.status) }}</h2>
+              <p>
+                {{
+                  order.status === 'cancelado'
+                    ? 'Este pedido fue cancelado. Si tienes dudas, comunícate con el restaurante.'
+                    : isTerminal(order.status)
+                      ? 'El pedido completó su recorrido.'
+                      : 'El estado se actualiza automáticamente mientras el restaurante avanza.'
+                }}
+              </p>
+            </div>
+            @if (!isTerminal(order.status)) {
+              <span class="tracking-live"><i aria-hidden="true"></i> En vivo</span>
+            }
+          </div>
+
+          @if (order.status !== 'cancelado') {
+            <ol class="tracking-steps">
+              @for (step of orderSteps; track step.status) {
+                <li
+                  [class.is-done]="stepReached(data, step.status)"
+                  [class.is-current]="order.status === step.status"
+                >
+                  <span class="tracking-dot" aria-hidden="true"></span>
+                  <div>
+                    <strong>{{ step.label }}</strong>
+                    @if (stepAt(data, step.status); as at) {
+                      <span>{{ at }}</span>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        </section>
       }
 
       <section class="receipt-sheet" #receiptSheet>
@@ -155,6 +189,11 @@
             <span class="status-pill {{ statusClass(data.payment.status) }}">
               {{ statusLabel(data.payment.status) }}
             </span>
+            @if (data.order; as order) {
+              <span class="order-pill order-pill--{{ order.status }}">
+                {{ orderStatusLabel(order.status) }}
+              </span>
+            }
           </div>
         </header>
 
@@ -224,6 +263,12 @@
               <span>Saldo pendiente</span>
               <strong>{{ data.payment.balanceDue | cop }}</strong>
             </div>
+            @if (data.order?.paymentUpdatedAt) {
+              <div class="payment-line payment-line--updated">
+                <span>Última actualización</span>
+                <strong>{{ formatScheduled(data.order?.paymentUpdatedAt || '') }}</strong>
+              </div>
+            }
           </article>
         </section>
 

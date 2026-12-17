@@ -12,6 +12,7 @@ import {
   DeliveryType,
   DeliveryZone,
   ItemCustomization,
+  OrderPayload,
   PaymentMethod,
 } from '../core/models';
 import { OrderHistoryService } from '../core/order-history.service';
@@ -19,7 +20,6 @@ import { OrderService } from '../core/order.service';
 import { RESTAURANT } from '../core/restaurant';
 import { ToastService } from '../core/toast.service';
 import { UiService } from '../core/ui.service';
-import { buildWhatsAppLink, buildWhatsAppMessage } from '../core/whatsapp';
 import { CopPipe } from '../shared/cop.pipe';
 
 const CUSTOMER_STORAGE_KEY = 'ambrosia-customer-data';
@@ -409,6 +409,8 @@ export class CheckoutComponent implements OnInit {
   protected readonly sending = signal(false);
   protected readonly submitted = signal(false);
   protected readonly touched = signal<Record<string, boolean>>({});
+  private pendingClientOrderId = '';
+  private pendingOrderFingerprint = '';
   protected readonly zones = computed(() => this.config()?.zones ?? []);
   protected readonly otherZone = computed(() => this.config()?.otherZone ?? null);
   protected readonly settings = computed(() => this.config()?.settings ?? null);
@@ -714,14 +716,22 @@ export class CheckoutComponent implements OnInit {
       scheduledFor: useSchedule ? this.form.scheduledFor : undefined,
     };
 
+    const payload: OrderPayload = {
+      ...order,
+      clientOrderId: this.clientOrderIdFor(order),
+    };
+
     this.sending.set(true);
 
     this.orders
-      .create(order)
+      .create(payload)
       .pipe(finalize(() => this.sending.set(false)))
       .subscribe({
         next: (response) => {
           const receiptToken = response.receipt?.accessToken;
+
+          this.pendingClientOrderId = '';
+          this.pendingOrderFingerprint = '';
 
           if (response.receipt) {
             this.orderHistory.rememberReceipt(response.receipt);
@@ -746,26 +756,13 @@ export class CheckoutComponent implements OnInit {
             );
           }
 
-          if (!response.whatsappSent) {
-            const message =
-              response.whatsappMessage || buildWhatsAppMessage(order, RESTAURANT.name);
-            const link = buildWhatsAppLink(RESTAURANT.whatsappNumber, message);
-
-            if (receiptToken) {
-              this.toast.show('Pedido guardado. Abre WhatsApp para enviarlo.', 'info');
-              this.router.navigate(['/recibo', receiptToken], {
-                state: { whatsappUrl: link },
-              });
-              return;
-            }
-
-            const win = window.open(link, '_blank', 'noopener');
-            if (!win) window.location.href = link;
-            return;
-          }
-
           if (receiptToken) {
-            this.toast.show('Pedido enviado. Tu recibo digital está listo.', 'success');
+            this.toast.show(
+              response.whatsappSent
+                ? 'Pedido enviado. Tu recibo digital está listo.'
+                : 'Pedido guardado. No se pudo notificar por WhatsApp; el restaurante lo revisará.',
+              response.whatsappSent ? 'success' : 'info',
+            );
             this.router.navigate(['/recibo', receiptToken]);
             return;
           }
@@ -776,6 +773,22 @@ export class CheckoutComponent implements OnInit {
           this.error.set(getApiError(error));
         },
       });
+  }
+
+  private clientOrderIdFor(order: CustomerOrder): string {
+    const fingerprint = JSON.stringify(order);
+    if (!this.pendingClientOrderId || this.pendingOrderFingerprint !== fingerprint) {
+      this.pendingClientOrderId = this.generateClientOrderId();
+      this.pendingOrderFingerprint = fingerprint;
+    }
+    return this.pendingClientOrderId;
+  }
+
+  private generateClientOrderId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return `ord_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
   }
 
   private validFields(): boolean {
