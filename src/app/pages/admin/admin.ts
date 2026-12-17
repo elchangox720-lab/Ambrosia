@@ -935,7 +935,7 @@ export class Admin implements OnInit, OnDestroy {
   protected whatsappStatusLabel(status: string): string {
     if (status === 'sent') return 'Enviado';
     if (status === 'failed') return 'Falló el envío';
-    if (status === 'redirect') return 'Pendiente de envío';
+    if (status === 'redirect') return 'Pendiente de redirección';
     if (status === 'not_configured') return 'No configurado';
     return 'Sin registro';
   }

@@ -23,6 +23,7 @@ export class ReceiptPage implements OnInit, OnDestroy {
   protected readonly error = signal('');
   protected readonly qrCode = signal('');
   protected readonly notice = signal('');
+  protected readonly whatsappUrl = signal('');
   protected readonly downloading = signal(false);
   protected readonly orderSteps: ReadonlyArray<{ status: OrderStatus; label: string }> = [
     { status: 'nuevo', label: 'Pedido recibido' },
@@ -50,6 +51,11 @@ export class ReceiptPage implements OnInit, OnDestroy {
     }
 
     this.token = token;
+
+    const state = window.history.state as { whatsappUrl?: string } | null;
+    if (state?.whatsappUrl) {
+      this.whatsappUrl.set(state.whatsappUrl);
+    }
 
     this.receipts.getByToken(token).subscribe({
       next: (receipt) => {
